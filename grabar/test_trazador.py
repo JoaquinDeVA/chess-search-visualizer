@@ -22,12 +22,12 @@ def material(state, player):
     return min(0.99, max(0.01, 0.5 + saldo / 80))
 
 
-def buscar(fen=chess.STARTING_FEN, profundidad=2, quiescencia=0, eval_fn=material):
+def buscar(fen=chess.STARTING_FEN, profundidad=2, quiescencia=0, eval_fn=material, limite_nodos=None):
     registro = Registro()
     estado = EstadoTrazado(chess.Board(fen), registro)
     busqueda_trazada(ProblemaTrazado(registro), estado,
                      evaluador_trazado(eval_fn, registro), None,
-                     profundidad, quiescencia, registro)
+                     profundidad, quiescencia, registro, limite_nodos=limite_nodos)
     return registro
 
 
@@ -98,3 +98,12 @@ def test_se_restaura_la_busqueda_original():
     with pytest.raises(RuntimeError):
         buscar(profundidad=1, eval_fn=falla)
     assert game_algorithms.advanced_heuristic_alphabeta_search is original
+
+
+def test_limite_de_nodos_interrumpe_la_iteracion():
+    completo = buscar(profundidad=3)
+    limite = len(completo.padre) // 2
+    registro = buscar(profundidad=3, limite_nodos=limite)
+    assert registro.iteraciones[-1]["interrumpida"] is True
+    # Tras el corte se siguen visitando los nodos del horizonte de las ramas que quedan abiertas.
+    assert limite <= len(registro.padre) <= limite + 100

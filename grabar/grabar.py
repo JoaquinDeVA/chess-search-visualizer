@@ -61,6 +61,7 @@ def busqueda_real(modelo: str, board: chess.Board, presupuesto_s: float,
     est = bot.last_search_stats
     return {"tiempo_real_s": tiempo, "nodos_reales": est.nodes_visited,
             "podas_reales": est.pruning_count, "profundidad": est.completed_depth,
+            "max_ply": est.max_depth_reached,
             "jugada_uci": jugada.uci() if jugada else None}
 
 
@@ -122,9 +123,12 @@ def grabar(modelo, nombre, etiqueta, board, presupuesto_s, quiescencia_plies=4) 
     # Búsqueda trazada: bot nuevo, así que tablas y jugadas «killer» vacías.
     bot = _bot(modelo, presupuesto_s)
     registro = Registro()
+    # Si el reloj interrumpió una iteración más profunda, se repite con el mismo número de nodos.
+    interrumpida = real["max_ply"] > profundidad
     busqueda_trazada(ProblemaTrazado(registro), EstadoTrazado(board.copy(), registro),
                      evaluador_trazado(bot.evaluate, registro), bot.order_moves,
-                     profundidad, quiescencia_plies, registro)
+                     profundidad + 1 if interrumpida else profundidad, quiescencia_plies,
+                     registro, limite_nodos=real["nodos_reales"] if interrumpida else None)
     datos = registro.a_dict()
     nodos = datos["nodos"]
 

@@ -128,8 +128,16 @@ def evaluador_trazado(eval_fn: Callable, registro: Registro) -> Callable:
 
 
 def busqueda_trazada(problema, estado, eval_fn, orden, max_profundidad: int,
-                     quiescencia_plies: int, registro: Registro):
-    """Ejecuta la búsqueda con profundización iterativa registrando cada iteración."""
+                     quiescencia_plies: int, registro: Registro,
+                     limite_nodos: int | None = None):
+    """Ejecuta la búsqueda con profundización iterativa registrando cada iteración.
+
+    Si se da `limite_nodos`, corta como lo haría el reloj: al llegar el registro a ese número
+    de nodos la iteración en curso se interrumpe (y se marca como tal).
+    """
+    def corte(estado_, d, t):
+        return d == 0 or (limite_nodos is not None and len(registro.padre) >= limite_nodos)
+
     original = game_algorithms.advanced_heuristic_alphabeta_search
 
     def iteracion(*args, **kwargs):
@@ -149,7 +157,7 @@ def busqueda_trazada(problema, estado, eval_fn, orden, max_profundidad: int,
             game=problema,
             state=estado,
             eval_fn=eval_fn,
-            cutoff_test=lambda s, d, t: d == 0,
+            cutoff_test=corte,
             order_moves_callback=orden,
             max_depth=max_profundidad,
             time_limit=1e9,
