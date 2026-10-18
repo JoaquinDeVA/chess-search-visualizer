@@ -131,7 +131,7 @@
       geoPodas.attributes.position.needsUpdate = true;
     }
 
-    let margenIzq = 0;   // píxeles de la izquierda tapados por el panel: el encuadre usa el resto
+    let margenIzq = 0, margenDer = 0;   // píxeles de los lados tapados por el panel: el encuadre usa el resto
 
     // datos para el recorrido de cámara
     const info = { centro: new THREE.Vector3(), radio: 1, raiz: new THREE.Vector3(), finLinea: null };
@@ -197,10 +197,10 @@
 
     function ajustarTamano() {
       const w = Math.max(1, contenedor.clientWidth), h = Math.max(1, contenedor.clientHeight);
-      const libre = Math.max(1, w - margenIzq);
+      const libre = Math.max(1, w - margenIzq - margenDer);
       renderer.setSize(w, h);
       camara.aspect = libre / h;
-      if (margenIzq > 0) camara.setViewOffset(libre, h, -margenIzq, 0, w, h); else camara.clearViewOffset();
+      if (margenIzq > 0 || margenDer > 0) camara.setViewOffset(libre, h, -margenIzq, 0, w, h); else camara.clearViewOffset();
       camara.updateProjectionMatrix();
     }
     window.addEventListener('resize', ajustarTamano);
@@ -225,7 +225,7 @@
       camara, controles, renderer, info,
 
       // Recalcula tamaño y encuadre (cuando el contenedor cambia de sitio o de tamaño).
-      ajustar(margen) { margenIzq = margen || 0; ajustarTamano(); encuadrar(); },
+      ajustar(mi, md) { margenIzq = mi || 0; margenDer = md || 0; ajustarTamano(); encuadrar(); },
 
       // i = nodos de la grabación ya visitados (como en Arbol.contadores): se dibujan los
       // de la iteración en curso y los de las anteriores se ocultan, con un fundido de 0,4 s.

@@ -48,8 +48,10 @@
         const fin = tReal >= total;
         titulo.textContent = m.etiqueta;
         q('eval').textContent = num(c.evaluados);
-        q('tiempo').textContent = dec(Math.min(tReal, total), 1) + ' s de ' + dec(total, 1) + ' s';
-        barra.style.width = Math.min(100, 100 * tReal / total) + '%';
+        // la referencia es el presupuesto («le daban 3 s»); la barra mide contra el mayor de los dos
+        const escala = Math.max(total, m.presupuesto_s || 0);
+        q('tiempo').textContent = dec(Math.min(tReal, total), 1) + ' s (le daban ' + dec(m.presupuesto_s, 0) + ' s)';
+        barra.style.width = Math.min(100, 100 * tReal / escala) + '%';
         const it = m.iteraciones.find(x => x.profundidad === c.iteracion);
         const interrumpida = it && it.interrumpida;
         q('prof').innerHTML = c.iteracion + (c.iteracion === 1 ? ' jugada' : ' jugadas') +

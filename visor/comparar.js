@@ -2,7 +2,6 @@
 (function () {
   'use strict';
 
-  const PAUSA_FINAL = 3;   // segundos que se queda la imagen final antes de volver a empezar
   const dec = (x, d) => x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
   const suave = x => x * x * (3 - 2 * x);   // smoothstep
   const lerpV = (a, b, t) => a.clone().lerp(b, t);
@@ -56,7 +55,10 @@
     function colocar(v, vista) {
       vista.append(...v.elementos);
       if (!v.escena) v.escena = crearEscena(v.cont, v.grab, {});
-      v.escena.ajustar(modo === 'comparar' ? 340 : 0);
+      const derecha = modo === 'comparar' && vista === vistas.b;
+      v.elementos[1].classList.toggle('der', derecha);
+      v.elementos[2].classList.toggle('der', derecha);
+      v.escena.ajustar(modo === 'comparar' && !derecha ? 340 : 0, derecha ? 340 : 0);
       v.vista = vista;
     }
 
@@ -73,7 +75,20 @@
       finReal = Math.max(...activas.map(v => v.grab.meta.tiempo_real_s));
     }
 
-    let finReal = 1, tRepro = final ? DUR : 0, pausa = final, tour = true, lineaOn = true;
+    let finReal = 1, tRepro = final ? DUR : 0, pausa = final, tour = true, lineaOn = true, arrastrando = false;
+
+    // ---- línea de tiempo: ▶/❚❚ y un deslizador para todo el recorrido
+    const barra = document.getElementById('linea-tiempo');
+    barra.innerHTML = '<button type="button" id="lt-boton"></button><input type="range" id="lt-barra" min="0" max="1000" step="1" value="0"><span id="lt-tiempo"></span>';
+    const boton = barra.querySelector('button'), deslizador = barra.querySelector('input'), etiqueta = barra.querySelector('span');
+    function alternar() {
+      if (tRepro >= DUR) { tRepro = 0; pausa = false; } else pausa = !pausa;
+    }
+    boton.addEventListener('click', () => { alternar(); boton.blur(); });
+    deslizador.addEventListener('pointerdown', () => { arrastrando = true; });
+    window.addEventListener('pointerup', () => { arrastrando = false; });
+    deslizador.addEventListener('input', () => { tRepro = deslizador.value / 1000 * DUR; if (tRepro >= DUR) pausa = true; });
+    deslizador.addEventListener('change', () => deslizador.blur());
     aplicarModo();
 
     // ---- ratón: se vuelve a señalar el nodo en cada fotograma (la cámara se mueve)
@@ -92,7 +107,7 @@
     // ---- teclado
     document.addEventListener('keydown', e => {
       const k = e.key;
-      if (k === ' ') { pausa = !pausa; e.preventDefault(); }
+      if (k === ' ') { alternar(); e.preventDefault(); }
       else if (k === 'r' || k === 'R') { tRepro = 0; pausa = false; }
       else if (vistaDe[k]) {
         const nuevo = vistaDe[k];
@@ -114,7 +129,7 @@
     const DIR2 = new THREE.Vector3(-0.5, 0.3, 1).normalize();
     const DIR3 = new THREE.Vector3(0.25, 0.9, 0.45).normalize();   // ligeramente cenital
     function claves(info, radio) {
-      radio *= info.estrecha ? 1.3 : 1;   // en un lienzo estrecho hace falta más distancia para que quepa
+      radio *= info.estrecha ? 1.7 : 1;   // en un lienzo estrecho hace falta más distancia para que quepa
       const rama = info.finLinea || info.centro;
       return [
         { t: 0, objetivo: info.raiz, dir: DIR0, dist: 15 },
@@ -141,9 +156,13 @@
     function bucle(ahora) {
       const dt = Math.min(0.1, (ahora - ultimo) / 1000);
       ultimo = ahora;
-      if (!pausa) tRepro = (tRepro + dt) % (DUR + PAUSA_FINAL);
+      if (!pausa && !arrastrando) { tRepro += dt; if (tRepro >= DUR) { tRepro = DUR; pausa = true; } }
       const reproducido = Math.min(tRepro, DUR);
       const tRealComun = reproducido * finReal / DUR;
+      boton.textContent = pausa ? '▶' : '❚❚';
+      if (!arrastrando) deslizador.value = Math.round(1000 * reproducido / DUR);
+      deslizador.style.setProperty('--p', (100 * reproducido / DUR) + '%');
+      etiqueta.textContent = dec(tRealComun, 1) + ' s';
       // misma escala en todas las vistas: el árbol pequeño se ve pequeño
       const radioComun = Math.max(...activas.map(v => v.escena.info.radio));
       for (const v of activas) {

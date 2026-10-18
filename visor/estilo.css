@@ -36,7 +36,7 @@ html, body {
 .panel .aviso { color: var(--naranja); font-weight: 600; font-size: 14px; }
 
 .tablero {
-  position: absolute; right: 20px; bottom: 44px; width: 264px; padding: 8px;
+  position: absolute; right: 20px; bottom: 112px; width: 264px; padding: 8px;
   background: rgba(251, 252, 254, 0.92); border-radius: 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); pointer-events: none;
 }
@@ -83,3 +83,24 @@ body.comparando .panel .juega { font-size: 21px; }
 body.comparando .precision { padding: 10px 16px; font-size: 14px; }
 body.comparando .tablero { width: 208px; padding: 6px; }
 body.comparando .tablero .casilla { font-size: 20px; }
+
+/* en la vista comparada, el panel del modelo nuevo va en la esquina exterior derecha */
+.izq.der { left: auto; right: 20px; }
+.tablero.der { right: auto; left: 20px; }
+body.comparando .tablero:not(.der) { right: auto; left: 20px; }
+#linea-tiempo {
+  position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(760px, 90vw);
+  display: flex; align-items: center; gap: 16px; padding: 8px 18px; z-index: 6;
+  background: rgba(251, 252, 254, 0.94); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+#linea-tiempo button {
+  flex: none; width: 52px; height: 44px; border: 0; border-radius: 8px; cursor: pointer;
+  background: var(--azul); color: #fff; font-size: 20px; line-height: 1;
+}
+#linea-tiempo span { flex: none; width: 70px; text-align: right; font-size: 18px; font-weight: 700; color: var(--azul); font-variant-numeric: tabular-nums; }
+#lt-barra { flex: 1; height: 28px; margin: 0; cursor: pointer; -webkit-appearance: none; appearance: none; background: transparent; --p: 0%; }
+#lt-barra::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--naranja) var(--p), #D5DEEE var(--p)); }
+#lt-barra::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+#lt-barra::-moz-range-track { height: 10px; border-radius: 5px; background: #D5DEEE; }
+#lt-barra::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--naranja); }
+#lt-barra::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; }
