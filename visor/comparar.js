@@ -70,7 +70,7 @@
       activas = nombres.map(ventana);
       activas.forEach((v, i) => colocar(v, i === 0 ? vistas.a : vistas.b));
       const presupuesto = (activas[0].grab.meta.presupuesto_s);
-      cabecera.textContent = 'Mismo tiempo: ' + dec(presupuesto, 0) + ' s';
+      cabecera.textContent = 'A los dos les daban ' + dec(presupuesto, 0) + ' s';
       // fin de la línea de tiempo real: el mayor de los que se ven
       finReal = Math.max(...activas.map(v => v.grab.meta.tiempo_real_s));
     }
@@ -87,6 +87,8 @@
     boton.addEventListener('click', () => { alternar(); boton.blur(); });
     deslizador.addEventListener('pointerdown', () => { arrastrando = true; });
     window.addEventListener('pointerup', () => { arrastrando = false; });
+    window.addEventListener('pointercancel', () => { arrastrando = false; });
+    window.addEventListener('blur', () => { arrastrando = false; });
     deslizador.addEventListener('input', () => { tRepro = deslizador.value / 1000 * DUR; if (tRepro >= DUR) pausa = true; });
     deslizador.addEventListener('change', () => deslizador.blur());
     aplicarModo();
@@ -107,6 +109,7 @@
     // ---- teclado
     document.addEventListener('keydown', e => {
       const k = e.key;
+      if (e.repeat && k === ' ') { e.preventDefault(); return; }
       if (k === ' ') { alternar(); e.preventDefault(); }
       else if (k === 'r' || k === 'R') { tRepro = 0; pausa = false; }
       else if (vistaDe[k]) {

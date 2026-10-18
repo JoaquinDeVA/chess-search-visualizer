@@ -20,7 +20,9 @@ en ese fichero y pégalo en Chrome o Firefox.
 ## Controles
 
 Barra inferior: botón ▶/❚❚ y un deslizador de tiempo. Para repetir, arrastra el
-deslizador al principio o pulsa ▶ cuando haya terminado.
+deslizador al principio y pulsa ▶, o pulsa R. Al tocar la escena con el ratón se
+desactiva la cámara automática hasta que pulses C. La cabecera de la vista comparada
+dice «A los dos les daban 3 s». La línea «Sin podas habría mirado…» solo aparece al final.
 
 | Tecla | Acción |
 |---|---|
@@ -29,10 +31,10 @@ deslizador al principio o pulsa ▶ cuando haya terminado.
 | 1 | vista del modelo nuevo |
 | 2 | vista del curso |
 | 3 | vista comparada |
-| C | cámara automática |
-| L | resalta la línea elegida |
+| C | cámara automática, sí o no |
+| L | muestra u oculta la línea elegida (se enciende sola al final) |
 | F | pantalla completa |
-| ← / → | retrocede / avanza 1 s |
+| ← / → | ±1 s de reproducción |
 
 Vistas por URL:
 

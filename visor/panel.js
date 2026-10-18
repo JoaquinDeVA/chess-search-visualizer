@@ -30,6 +30,7 @@
     const q = k => raiz.querySelector('[data-k="' + k + '"]');
     const titulo = raiz.querySelector('h1');
     const barra = raiz.querySelector('.reloj div');
+    const pie = raiz.querySelector('.pie');
     tableroEl.innerHTML = '<div class="rejilla"></div>';
     const rejilla = tableroEl.firstChild;
     const celdas = [];
@@ -60,6 +61,8 @@
         q('podas').textContent = num(c.podas);
         q('tabla').textContent = num(c.tabla);
         q('sinpoda').textContent = num(m.sin_poda);
+        // solo al final y solo si es mayor que lo evaluado; si no, diría lo contrario de lo que se quiere mostrar
+        pie.style.display = fin && m.sin_poda > c.evaluados ? '' : 'none';
         q('juega').textContent = fin ? 'Juega: ' + m.jugada.san : '';
       },
 
