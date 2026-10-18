@@ -1,0 +1,10 @@
+[Event "Student Chess Tournament"]
+[Site "?"]
+[Date "2026.10.12"]
+[Round "?"]
+[White "AdvancedHeuristicAlphaBetaBot"]
+[Black "H3"]
+[Result "1-0"]
+[TimeControl "180+2"]
+
+1. e3 e6 2. Qf3 Qg5 3. h4 Qh6 4. Bb5 Bb4 5. Qg4 Nc6 6. Bxc6 dxc6 7. Qxb4 a5 8. Qe4 Nf6 9. Qe5 Nd7 10. Qxc7 Ne5 11. Qxe5 f6 12. Qc7 Bd7 13. Qxb7 Ke7 14. Nf3 Rab8 15. Qc7 Rhc8 16. Qa7 Rb5 17. Nc3 Rcb8 18. Nxb5 Rxb5 19. a4 Rd5 20. e4 Rh5 21. d3 Qg6 22. Bf4 Qxg2 23. Ke2 Qg4 24. Bd2 c5 25. Bxa5 Rd5 26. exd5 exd5 27. Qxc5+ Kf7 28. Qxd5+ Ke8 29. Rhg1 Qf4 30. Rxg7 Qe5+ 31. Nxe5 Bg4+ 32. Ke3 Kf8 33. Rg8+ Ke7 34. Rh8 Bc8 35. Rg8 Bd7 36. Rh8 Be8 37. Rg8 Bf7 38. Re8+ Kxe8 39. Qd7+ Kf8 40. Qxf7# 1-0
