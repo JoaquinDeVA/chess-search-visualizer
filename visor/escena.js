@@ -4,7 +4,8 @@
 
   const COLOR_QUIESCENCIA = [0x1F / 255, 0x9E / 255, 0x89 / 255];
   const COLOR_BLANCO = [1, 1, 1];
-  const COLOR_TABLA = [0.55, 0.57, 0.6];   // blanco al 50 % sobre el fondo oscuro
+  const FONDO = [0x0D / 255, 0x11 / 255, 0x17 / 255];
+  const COLOR_TABLA = COLOR_BLANCO.map((b, i) => 0.5 * b + 0.5 * FONDO[i]);   // blanco al 50 % sobre el fondo
   const DURACION_FUNDIDO = 0.4;
 
   function radio(ply, tipo) {
@@ -154,13 +155,27 @@
         for (let d = 0; d < 3; d++) { mn[d] = Math.min(mn[d], pos[i + d]); mx[d] = Math.max(mx[d], pos[i + d]); }
       }
       const centro = new THREE.Vector3((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2);
-      const rad = Math.max(2, 0.5 * Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]));
-      camara.userData.encuadre = { centro, rad };
       controles.target.copy(centro);
       ajustarTamano();
-      const dist = rad / Math.sin(THREE.MathUtils.degToRad(camara.fov / 2)) * 0.7;
-      camara.position.copy(centro).add(new THREE.Vector3(0.55, 0.45, 1).normalize().multiplyScalar(dist));
-      camara.far = dist * 6;
+      // dirección de mirada fija; la distancia sale de ajustar todos los nodos al encuadre con margen
+      const dir = new THREE.Vector3(0.55, 0.45, 1).normalize();
+      camara.position.copy(centro).add(dir);
+      camara.lookAt(centro);
+      camara.updateMatrixWorld();
+      const ejeX = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0);
+      const ejeY = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 1);
+      const tanV = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2)), tanH = tanV * camara.aspect;
+      const margen = 0.9;
+      let dist = 1;
+      for (let i = 0; i < pos.length; i += 3) {
+        const dx = pos[i] - centro.x, dy = pos[i + 1] - centro.y, dz = pos[i + 2] - centro.z;
+        const px = dx * ejeX.x + dy * ejeX.y + dz * ejeX.z;
+        const py = dx * ejeY.x + dy * ejeY.y + dz * ejeY.z;
+        const pz = dx * dir.x + dy * dir.y + dz * dir.z;   // hacia la cámara
+        dist = Math.max(dist, pz + Math.abs(px) / (tanH * margen), pz + Math.abs(py) / (tanV * margen));
+      }
+      camara.position.copy(centro).addScaledVector(dir, dist);
+      camara.far = dist * 6 + 100;
       camara.updateProjectionMatrix();
       controles.update();
     })();
@@ -185,8 +200,8 @@
       matNodos.opacity = fundido;
       matAristas.opacity = 0.5 * fundido;
       matPodas.opacity = 0.4 * fundido;
-      matNodos.transparent = fundido < 1;
-      matNodos.needsUpdate = true;
+      const transp = fundido < 1;
+      if (matNodos.transparent !== transp) { matNodos.transparent = transp; matNodos.needsUpdate = true; }
     }
 
     const escena = {

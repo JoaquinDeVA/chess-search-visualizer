@@ -72,7 +72,7 @@
           if (ch >= '1' && ch <= '8') {
             for (let k = 0; k < Number(ch); k++, i++) { celdas[i].textContent = ''; celdas[i].classList.remove('pieza-b'); }
           } else {
-            celdas[i].textContent = PIEZAS[ch];
+            celdas[i].textContent = PIEZAS[ch] + '\uFE0E';   // selector de texto: nunca emoji en color
             celdas[i].classList.toggle('pieza-b', ch === ch.toUpperCase());
             i++;
           }
