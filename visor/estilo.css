@@ -13,44 +13,73 @@ html, body {
 .vista canvas { display: block; }
 #vista-b { display: none; }
 
-#panel {
-  position: fixed; top: 20px; left: 20px; width: 390px; padding: 18px 20px 16px;
+.panel {
+  width: 390px; padding: 18px 20px 16px;
   background: rgba(251, 252, 254, 0.92); border-radius: 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); pointer-events: none;
 }
-#panel h1 {
+.panel h1 {
   font-family: "Roboto Slab", serif; font-size: 22px; line-height: 1.2;
   margin: 0 0 12px; color: var(--azul); font-weight: 700;
 }
-#panel .fila {
+.panel .fila {
   display: flex; justify-content: space-between; align-items: baseline;
   padding: 5px 0; font-size: 16px; border-bottom: 1px solid #E1E8F4;
 }
-#panel .fila span:first-child { color: var(--gris); }
-#panel .fila b { font-variant-numeric: tabular-nums; font-weight: 700; }
-#panel .reloj { height: 8px; margin: 6px 0 4px; background: var(--azul-claro); border-radius: 4px; overflow: hidden; }
-#panel .reloj div { height: 100%; width: 0; background: var(--naranja); }
-#panel .pie { margin-top: 12px; font-size: 14px; color: var(--gris); }
-#panel .pie b { color: var(--tinta); }
-#panel .juega { margin-top: 6px; font-size: 24px; font-weight: 700; color: var(--azul); min-height: 32px; }
-#panel .aviso { color: var(--naranja); font-weight: 600; font-size: 14px; }
+.panel .fila span:first-child { color: var(--gris); }
+.panel .fila b { font-variant-numeric: tabular-nums; font-weight: 700; }
+.panel .reloj { height: 8px; margin: 6px 0 4px; background: var(--azul-claro); border-radius: 4px; overflow: hidden; }
+.panel .reloj div { height: 100%; width: 0; background: var(--naranja); }
+.panel .pie { margin-top: 12px; font-size: 14px; color: var(--gris); }
+.panel .pie b { color: var(--tinta); }
+.panel .juega { margin-top: 6px; font-size: 24px; font-weight: 700; color: var(--azul); min-height: 32px; }
+.panel .aviso { color: var(--naranja); font-weight: 600; font-size: 14px; }
 
-#tablero {
-  position: fixed; right: 20px; bottom: 20px; width: 264px; padding: 8px;
+.tablero {
+  position: absolute; right: 20px; bottom: 44px; width: 264px; padding: 8px;
   background: rgba(251, 252, 254, 0.92); border-radius: 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); pointer-events: none;
 }
-#tablero .rejilla { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 4px; overflow: hidden; }
-#tablero .casilla {
+.tablero .rejilla { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 4px; overflow: hidden; }
+.tablero .casilla {
   aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
   font-size: 26px; line-height: 1; color: var(--tinta);
 }
-#tablero .clara { background: #EEF3FB; }
-#tablero .oscura { background: #9FB6E0; }
-#tablero .marca { box-shadow: inset 0 0 0 3px var(--naranja); }
-#tablero .pieza-b { color: #fff; text-shadow: 0 0 2px #1B2433, 0 0 2px #1B2433, 0 0 1px #1B2433; }
+.tablero .clara { background: #EEF3FB; }
+.tablero .oscura { background: #9FB6E0; }
+.tablero .marca { box-shadow: inset 0 0 0 3px var(--naranja); }
+.tablero .pieza-b { color: #fff; text-shadow: 0 0 2px #1B2433, 0 0 2px #1B2433, 0 0 1px #1B2433; }
 
 #aviso-grabaciones {
   position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
   color: #fff; font-size: 28px; text-align: center; padding: 40px;
 }
+
+/* columna izquierda de cada vista: panel y, en la comparada, precisión */
+.izq { position: absolute; top: 20px; left: 20px; width: 390px; pointer-events: none; }
+.precision {
+  display: none; margin-top: 10px; padding: 12px 20px; font-size: 16px; line-height: 1.6;
+  background: rgba(251, 252, 254, 0.92); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.precision b { font-variant-numeric: tabular-nums; color: var(--azul); }
+body.comparando .precision { display: block; }
+body.comparando .izq { top: 84px; }
+#cabecera {
+  display: none; position: fixed; top: 12px; left: 0; right: 0; text-align: center; pointer-events: none;
+  font-family: "Roboto Slab", serif; font-weight: 700; font-size: 40px; color: #fff; z-index: 5;
+}
+body.comparando #cabecera { display: block; }
+body.comparando #vista-b { display: block; }
+body.comparando #vista-a { border-right: 2px solid #1B2433; }
+#ayuda {
+  position: fixed; left: 0; right: 0; bottom: 10px; text-align: center; pointer-events: none;
+  font-size: 14px; color: var(--gris); z-index: 5;
+}
+body.comparando .izq, body.comparando .panel { width: 320px; }
+body.comparando .panel { padding: 14px 16px 12px; }
+body.comparando .panel h1 { font-size: 19px; margin-bottom: 8px; }
+body.comparando .panel .fila { font-size: 14px; padding: 4px 0; }
+body.comparando .panel .juega { font-size: 21px; }
+body.comparando .precision { padding: 10px 16px; font-size: 14px; }
+body.comparando .tablero { width: 208px; padding: 6px; }
+body.comparando .tablero .casilla { font-size: 20px; }

@@ -11,8 +11,8 @@
   <div id="vista-a" class="vista"></div>
   <div id="vista-b" class="vista"></div>
 </div>
-<div id="panel"></div>
-<div id="tablero"></div>
+<div id="cabecera"></div>
+<div id="ayuda">Espacio: pausa · R: desde el principio · 1 nuevo · 2 curso · 3 comparar · C: cámara automática · L: línea elegida · F: pantalla completa · ← →: ±1 s</div>
 <div id="aviso-grabaciones">No encuentro las grabaciones: ejecuta grabar/grabar.py (ver README)</div>
 
 <script src="vendor/three.min.js"></script>
@@ -22,54 +22,13 @@
 <script src="arbol.js"></script>
 <script src="escena.js"></script>
 <script src="panel.js"></script>
-<!-- comparar.js (Task 7) se añade aquí y sustituye al iniciar() provisional de abajo -->
+<script src="comparar.js"></script>
 <script>
   if (!window.GRABACIONES || Object.keys(window.GRABACIONES).length === 0) {
     document.getElementById('aviso-grabaciones').style.display = 'flex';
-  }
-
-  // Provisional: una sola escena y un bucle de reproducción sencillo. Task 7 lo sustituye.
-  if (typeof iniciar === 'undefined') {
-    var iniciar = function () {
-      const params = new URLSearchParams(location.search);
-      const nombre = params.get('vista') === 'curso' ? 'curso' : 'nuevo';
-      const grab = window.GRABACIONES && window.GRABACIONES[nombre];
-      if (!grab) return;
-      const DURACION = 20;
-      const escena = crearEscena(document.getElementById('vista-a'), grab, {});
-      const panel = crearPanel(document.getElementById('panel'));
-      const reloj = Arbol.reloj(grab, DURACION);
-      const total = grab.meta.tiempo_real_s;
-      const final = params.get('t') === 'final';
-      let tRepro = final ? DURACION : 0;
-      let fijado = -1;   // nodo señalado con el ratón
-
-      document.getElementById('vistas').addEventListener('mousemove', e => {
-        const r = e.currentTarget.getBoundingClientRect();
-        fijado = escena.nodoBajoRaton(e.clientX - r.left, e.clientY - r.top);
-      });
-
-      let ultimo = performance.now();
-      function bucle(ahora) {
-        const dt = Math.min(0.1, (ahora - ultimo) / 1000);
-        ultimo = ahora;
-        if (!final) tRepro = (tRepro + dt) % (DURACION + 3);
-        const tReal = Math.min(total, reloj.aReal(Math.min(tRepro, DURACION)));
-        const hasta = reloj.visibles(tReal);
-        const fin = tReal >= total;
-        escena.mostrarHasta(hasta);
-        escena.iluminarLinea(fin);
-        panel.pintar(grab, Arbol.contadores(grab, hasta), tReal);
-        if (fijado >= 0 && fijado < hasta) panel.tablero(grab.nodos.fen[fijado], grab.nodos.jugada[fijado] || null);
-        else if (fin) panel.tablero(grab.meta.fen, grab.meta.jugada.uci);
-        else panel.tablero(grab.meta.fen, null);
-        escena.actualizar(dt);
-        requestAnimationFrame(bucle);
-      }
-      requestAnimationFrame(bucle);
-    };
+  } else {
+    iniciar();
   }
 </script>
-<script>iniciar();</script>
 </body>
 </html>

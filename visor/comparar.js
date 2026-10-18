@@ -1,0 +1,170 @@
+// Reproducción, vista comparada y recorrido de cámara. Script clásico: window.iniciar.
+(function () {
+  'use strict';
+
+  const PAUSA_FINAL = 3;   // segundos que se queda la imagen final antes de volver a empezar
+  const dec = (x, d) => x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const suave = x => x * x * (3 - 2 * x);   // smoothstep
+  const lerpV = (a, b, t) => a.clone().lerp(b, t);
+
+  function formatoMs(us) {
+    const ms = us / 1000;
+    return ms < 1 ? dec(ms, 2) + ' ms' : ms < 10 ? dec(ms, 1) + ' ms' : dec(Math.round(ms), 0) + ' ms';
+  }
+
+  function iniciar() {
+    const params = new URLSearchParams(location.search);
+    const G = window.GRABACIONES;
+    const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 20;
+    const final = params.get('t') === 'final';
+    const vistaDe = { '1': 'nuevo', '2': 'curso', '3': 'comparar' };
+    let modo = ['nuevo', 'curso', 'comparar'].includes(params.get('vista')) ? params.get('vista') : 'nuevo';
+    if (modo !== 'comparar' && !G[modo]) modo = G.nuevo ? 'nuevo' : 'curso';
+    if (modo === 'comparar' && !(G.nuevo && G.curso)) modo = G.nuevo ? 'nuevo' : 'curso';
+
+    const vistas = { a: document.getElementById('vista-a'), b: document.getElementById('vista-b') };
+    const cabecera = document.getElementById('cabecera');
+
+    // Una "ventana" por grabación: lienzo, panel, tablero y precisión. Se crean al usarse
+    // y se mueven de una vista a otra al cambiar de modo.
+    const ventanas = {};
+    function ventana(nombre) {
+      if (ventanas[nombre]) return ventanas[nombre];
+      const grab = G[nombre];
+      const cont = document.createElement('div');
+      cont.style.cssText = 'position:absolute;inset:0';
+      const izq = document.createElement('div'); izq.className = 'izq';
+      const panelEl = document.createElement('div'); panelEl.className = 'panel';
+      const prec = document.createElement('div'); prec.className = 'precision';
+      const p = grab.meta.precision;
+      if (p) {
+        prec.innerHTML =
+          'Se parece a Stockfish: <b>' + dec(p.spearman, 2) + '</b><br>' +
+          'Acierta la mejor jugada: <b>' + Math.round(100 * p.acierto_jugada) + ' %</b><br>' +
+          'Tarda por posición: <b>' + formatoMs(p.us_por_eval) + '</b>';
+      }
+      izq.append(panelEl, prec);
+      const tabEl = document.createElement('div'); tabEl.className = 'tablero';
+      const fragmento = document.createDocumentFragment();
+      fragmento.append(cont, izq, tabEl);
+      const v = { nombre, grab, cont, fragmento, elementos: [cont, izq, tabEl], ratonX: null, ratonY: null,
+        panel: crearPanel(panelEl, tabEl), reloj: Arbol.reloj(grab, DUR), escena: null };
+      ventanas[nombre] = v;
+      return v;
+    }
+
+    function colocar(v, vista) {
+      vista.append(...v.elementos);
+      if (!v.escena) v.escena = crearEscena(v.cont, v.grab, {});
+      v.escena.ajustar(modo === 'comparar' ? 340 : 0);
+      v.vista = vista;
+    }
+
+    let activas = [];
+    function aplicarModo() {
+      document.body.classList.toggle('comparando', modo === 'comparar');
+      for (const v of Object.values(ventanas)) v.elementos.forEach(e => e.remove());
+      const nombres = modo === 'comparar' ? ['curso', 'nuevo'] : [modo];
+      activas = nombres.map(ventana);
+      activas.forEach((v, i) => colocar(v, i === 0 ? vistas.a : vistas.b));
+      const presupuesto = (activas[0].grab.meta.presupuesto_s);
+      cabecera.textContent = 'Mismo tiempo: ' + dec(presupuesto, 0) + ' s';
+      // fin de la línea de tiempo real: el mayor de los que se ven
+      finReal = Math.max(...activas.map(v => v.grab.meta.tiempo_real_s));
+    }
+
+    let finReal = 1, tRepro = final ? DUR : 0, pausa = final, tour = true, lineaOn = true;
+    aplicarModo();
+
+    // ---- ratón: se vuelve a señalar el nodo en cada fotograma (la cámara se mueve)
+    for (const vista of [vistas.a, vistas.b]) {
+      vista.addEventListener('mousemove', e => {
+        const r = vista.getBoundingClientRect();
+        const v = activas.find(x => x.vista === vista);
+        if (v) { v.ratonX = e.clientX - r.left; v.ratonY = e.clientY - r.top; }
+      });
+      vista.addEventListener('mouseleave', () => activas.forEach(v => { if (v.vista === vista) v.ratonX = null; }));
+      // tocar el ratón (arrastrar o rueda) pasa la cámara a manos del usuario
+      vista.addEventListener('pointerdown', () => { tour = false; });
+      vista.addEventListener('wheel', () => { tour = false; }, { passive: true });
+    }
+
+    // ---- teclado
+    document.addEventListener('keydown', e => {
+      const k = e.key;
+      if (k === ' ') { pausa = !pausa; e.preventDefault(); }
+      else if (k === 'r' || k === 'R') { tRepro = 0; pausa = false; }
+      else if (vistaDe[k]) {
+        const nuevo = vistaDe[k];
+        if (nuevo === 'comparar' ? (G.nuevo && G.curso) : G[nuevo]) { modo = nuevo; aplicarModo(); }
+      }
+      else if (k === 'c' || k === 'C') tour = !tour;
+      else if (k === 'l' || k === 'L') lineaOn = !lineaOn;
+      else if (k === 'f' || k === 'F') {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      }
+      else if (k === 'ArrowLeft') tRepro = Math.max(0, tRepro - 1);
+      else if (k === 'ArrowRight') tRepro = Math.min(DUR, tRepro + 1);
+    });
+
+    // ---- recorrido de cámara: fotogramas clave con suavizado entre cada par
+    const DIR0 = new THREE.Vector3(0.55, 0.45, 1).normalize();
+    const DIR1 = new THREE.Vector3(0.9, 0.35, 0.6).normalize();
+    const DIR2 = new THREE.Vector3(-0.5, 0.3, 1).normalize();
+    const DIR3 = new THREE.Vector3(0.25, 0.9, 0.45).normalize();   // ligeramente cenital
+    function claves(info, radio) {
+      radio *= info.estrecha ? 1.3 : 1;   // en un lienzo estrecho hace falta más distancia para que quepa
+      const rama = info.finLinea || info.centro;
+      return [
+        { t: 0, objetivo: info.raiz, dir: DIR0, dist: 15 },
+        { t: 0.3, objetivo: info.centro, dir: DIR1, dist: 2.2 * radio },
+        { t: 0.7, objetivo: rama, dir: DIR2, dist: Math.min(14, Math.max(7, 0.5 * radio)) },
+        { t: 1, objetivo: info.centro, dir: DIR3, dist: 2 * radio },
+      ];
+    }
+    function recorrido(escena, p, radio) {
+      escena.info.estrecha = escena.camara.aspect < 1;
+      const ks = claves(escena.info, radio);
+      let i = 0;
+      while (i < ks.length - 2 && p > ks[i + 1].t) i++;
+      const a = ks[i], b = ks[i + 1];
+      const f = suave(Math.min(1, Math.max(0, (p - a.t) / (b.t - a.t))));
+      const objetivo = lerpV(a.objetivo, b.objetivo, f);
+      const dir = lerpV(a.dir, b.dir, f).normalize();
+      const dist = a.dist + (b.dist - a.dist) * f;
+      escena.controles.target.copy(objetivo);
+      escena.camara.position.copy(objetivo).addScaledVector(dir, dist);
+    }
+
+    let ultimo = performance.now();
+    function bucle(ahora) {
+      const dt = Math.min(0.1, (ahora - ultimo) / 1000);
+      ultimo = ahora;
+      if (!pausa) tRepro = (tRepro + dt) % (DUR + PAUSA_FINAL);
+      const reproducido = Math.min(tRepro, DUR);
+      const tRealComun = reproducido * finReal / DUR;
+      // misma escala en todas las vistas: el árbol pequeño se ve pequeño
+      const radioComun = Math.max(...activas.map(v => v.escena.info.radio));
+      for (const v of activas) {
+        const total = v.grab.meta.tiempo_real_s;
+        const tReal = Math.min(total, tRealComun);
+        const hasta = v.reloj.visibles(tReal);
+        const fin = tReal >= total;
+        v.escena.mostrarHasta(hasta);
+        v.escena.iluminarLinea(fin && lineaOn);
+        v.panel.pintar(v.grab, Arbol.contadores(v.grab, hasta), tReal);
+        const fijado = v.ratonX === null ? -1 : v.escena.nodoBajoRaton(v.ratonX, v.ratonY);
+        if (fijado >= 0) v.panel.tablero(v.grab.nodos.fen[fijado], v.grab.nodos.jugada[fijado] || null);
+        else if (fin) v.panel.tablero(v.grab.meta.fen, v.grab.meta.jugada.uci);
+        else v.panel.tablero(v.grab.meta.fen, null);
+        if (tour) recorrido(v.escena, reproducido / DUR, radioComun);
+        v.escena.actualizar(dt);
+      }
+      requestAnimationFrame(bucle);
+    }
+    requestAnimationFrame(bucle);
+  }
+
+  window.iniciar = iniciar;
+})();

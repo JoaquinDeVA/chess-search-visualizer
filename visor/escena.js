@@ -131,6 +131,11 @@
       geoPodas.attributes.position.needsUpdate = true;
     }
 
+    let margenIzq = 0;   // píxeles de la izquierda tapados por el panel: el encuadre usa el resto
+
+    // datos para el recorrido de cámara
+    const info = { centro: new THREE.Vector3(), radio: 1, raiz: new THREE.Vector3(), finLinea: null };
+
     // línea elegida: solo existe en la última iteración
     (function crearLinea() {
       const pos = ubicar(ultima.profundidad);
@@ -145,10 +150,11 @@
       const halo = new THREE.Mesh(new THREE.TubeGeometry(curva, 12 * pts.length, 0.8, 8, false),
         new THREE.MeshBasicMaterial({ color: 0x4F8BFF, transparent: true, opacity: 0.25, depthWrite: false }));
       lineaGrupo.add(halo, nucleo);
+      info.finLinea = pts[pts.length - 1].clone();
     })();
 
     // ---- cámara: encuadra la última iteración (la mayor), igual para todas
-    (function encuadrar() {
+    function encuadrar() {
       const pos = ubicar(ultima.profundidad);
       const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
       for (let i = 0; i < pos.length; i += 3) {
@@ -178,12 +184,23 @@
       camara.far = dist * 6 + 100;
       camara.updateProjectionMatrix();
       controles.update();
-    })();
+      // datos para el recorrido de cámara: radio de la esfera que contiene el árbol, raíz y final de la línea
+      info.centro.copy(centro);
+      let r2 = 1;
+      for (let i = 0; i < pos.length; i += 3) {
+        r2 = Math.max(r2, (pos[i] - centro.x) ** 2 + (pos[i + 1] - centro.y) ** 2 + (pos[i + 2] - centro.z) ** 2);
+      }
+      info.radio = Math.sqrt(r2);
+      info.raiz.set(pos[0], pos[1], pos[2]);
+    }
+    encuadrar();
 
     function ajustarTamano() {
       const w = Math.max(1, contenedor.clientWidth), h = Math.max(1, contenedor.clientHeight);
+      const libre = Math.max(1, w - margenIzq);
       renderer.setSize(w, h);
-      camara.aspect = w / h;
+      camara.aspect = libre / h;
+      if (margenIzq > 0) camara.setViewOffset(libre, h, -margenIzq, 0, w, h); else camara.clearViewOffset();
       camara.updateProjectionMatrix();
     }
     window.addEventListener('resize', ajustarTamano);
@@ -205,7 +222,10 @@
     }
 
     const escena = {
-      camara, controles, renderer,
+      camara, controles, renderer, info,
+
+      // Recalcula tamaño y encuadre (cuando el contenedor cambia de sitio o de tamaño).
+      ajustar(margen) { margenIzq = margen || 0; ajustarTamano(); encuadrar(); },
 
       // i = nodos de la grabación ya visitados (como en Arbol.contadores): se dibujan los
       // de la iteración en curso y los de las anteriores se ocultan, con un fundido de 0,4 s.
