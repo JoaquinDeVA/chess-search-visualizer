@@ -12,7 +12,7 @@ para en 0,3 s, así que no se ve la escala de la búsqueda.
 ## Cómo abrirlo
 
 Doble clic en `Demo ajedrez.html` (en la carpeta padre, `02-Jornada_Bienvenida`).
-Redirige al visor (`visor/index.html?vista=nuevo`).
+Redirige al visor (`visor/index.html?vista=curso`).
 
 Si no se abre desde el explorador de archivos, copia el enlace `file://` que aparece
 en ese fichero y pégalo en Chrome o Firefox.
@@ -20,8 +20,9 @@ en ese fichero y pégalo en Chrome o Firefox.
 ## Controles
 
 Barra inferior: botón ▶/❚❚ y un deslizador de tiempo. Para repetir, arrastra el
-deslizador al principio y pulsa ▶, o pulsa R. Al tocar la escena con el ratón se
-desactiva la cámara automática hasta que pulses C. La cabecera de la vista comparada
+deslizador al principio y pulsa ▶, o pulsa R. Arranca con la vista del curso y la
+cámara libre (arrastrar para girar, rueda para acercar); C activa el recorrido automático
+de cámara y tocar la escena con el ratón lo vuelve a desactivar. La cabecera de la vista comparada
 dice «A los dos les daban 3 s». La línea «Sin podas habría mirado…» solo aparece al final.
 
 | Tecla | Acción |
@@ -38,7 +39,7 @@ dice «A los dos les daban 3 s». La línea «Sin podas habría mirado…» solo
 
 Vistas por URL:
 
-- `?vista=nuevo`, `?vista=curso` o `?vista=comparar`
+- `?vista=curso` (por defecto), `?vista=nuevo` o `?vista=comparar`
 - `&t=final` para abrir directamente en el estado final
 - `&dur=20` para cambiar la duración de la reproducción (en segundos)
 

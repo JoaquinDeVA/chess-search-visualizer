@@ -17,7 +17,7 @@
     const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 20;
     const final = params.get('t') === 'final';
     const vistaDe = { '1': 'nuevo', '2': 'curso', '3': 'comparar' };
-    let modo = ['nuevo', 'curso', 'comparar'].includes(params.get('vista')) ? params.get('vista') : 'nuevo';
+    let modo = ['nuevo', 'curso', 'comparar'].includes(params.get('vista')) ? params.get('vista') : 'curso';
     if (modo !== 'comparar' && !G[modo]) modo = G.nuevo ? 'nuevo' : 'curso';
     if (modo === 'comparar' && !(G.nuevo && G.curso)) modo = G.nuevo ? 'nuevo' : 'curso';
 
@@ -75,7 +75,7 @@
       finReal = Math.max(...activas.map(v => v.grab.meta.tiempo_real_s));
     }
 
-    let finReal = 1, tRepro = final ? DUR : 0, pausa = final, tour = true, lineaOn = true, arrastrando = false;
+    let finReal = 1, tRepro = final ? DUR : 0, pausa = final, tour = false, lineaOn = true, arrastrando = false;
 
     // ---- línea de tiempo: ▶/❚❚ y un deslizador para todo el recorrido
     const barra = document.getElementById('linea-tiempo');
