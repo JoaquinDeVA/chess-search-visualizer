@@ -20,7 +20,7 @@ en ese fichero y pégalo en Chrome o Firefox.
 ## Controles
 
 Barra inferior: botón ▶/❚❚ y un deslizador de tiempo. Para repetir, arrastra el
-deslizador al principio y pulsa ▶, o pulsa R. Arranca con la vista del curso y la
+deslizador al principio y pulsa ▶, o pulsa R. Arranca en pausa, con la vista del curso y la
 cámara libre (arrastrar para girar, rueda para acercar); C activa el recorrido automático
 de cámara y tocar la escena con el ratón lo vuelve a desactivar. La cabecera de la vista comparada
 dice «A los dos les daban 3 s». La línea «Sin podas habría mirado…» solo aparece al final.

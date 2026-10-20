@@ -75,7 +75,7 @@
       finReal = Math.max(...activas.map(v => v.grab.meta.tiempo_real_s));
     }
 
-    let finReal = 1, tRepro = final ? DUR : 0, pausa = final, tour = false, lineaOn = true, arrastrando = false;
+    let finReal = 1, tRepro = final ? DUR : 0, pausa = true, tour = false, lineaOn = true, arrastrando = false;
 
     // ---- línea de tiempo: ▶/❚❚ y un deslizador para todo el recorrido
     const barra = document.getElementById('linea-tiempo');
