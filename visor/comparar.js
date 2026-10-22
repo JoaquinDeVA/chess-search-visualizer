@@ -14,9 +14,9 @@
   function iniciar() {
     const params = new URLSearchParams(location.search);
     const G = window.GRABACIONES;
-    const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 20;
+    const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 17.4;   // 20 s reproducidos un 15 % más rápido
     const final = params.get('t') === 'final';
-    const vistaDe = { '1': 'nuevo', '2': 'curso', '3': 'comparar' };
+    const vistaDe = { '1': 'curso', '2': 'nuevo', '3': 'comparar' };
     let modo = ['nuevo', 'curso', 'comparar'].includes(params.get('vista')) ? params.get('vista') : 'curso';
     if (modo !== 'comparar' && !G[modo]) modo = G.nuevo ? 'nuevo' : 'curso';
     if (modo === 'comparar' && !(G.nuevo && G.curso)) modo = G.nuevo ? 'nuevo' : 'curso';
