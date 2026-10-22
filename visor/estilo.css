@@ -1,3 +1,10 @@
+/* Fuentes incluidas en demos/fuentes, para que se vea igual en un ordenador sin ellas instaladas */
+@font-face { font-family: "Public Sans"; src: local("Public Sans"), url("../../fuentes/PublicSans-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Public Sans"; src: local("Public Sans SemiBold"), url("../../fuentes/PublicSans-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Public Sans"; src: local("Public Sans Bold"), url("../../fuentes/PublicSans-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "Roboto Slab"; src: local("Roboto Slab"), url("../../fuentes/RobotoSlab-Regular.otf"); font-weight: 400; }
+@font-face { font-family: "Roboto Slab"; src: local("Roboto Slab Bold"), url("../../fuentes/RobotoSlab-Bold.otf"); font-weight: 700; }
+
 /* Visor de la demo: escena a pantalla completa y paneles sobre ella */
 :root {
   --azul: #003CA3; --naranja: #F28C38; --tinta: #1B2433; --fondo: #0D1117;
