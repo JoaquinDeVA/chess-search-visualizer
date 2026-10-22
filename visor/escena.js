@@ -6,6 +6,7 @@
   const COLOR_BLANCO = [1, 1, 1];
   const FONDO = [0x0D / 255, 0x11 / 255, 0x17 / 255];
   const COLOR_TABLA = COLOR_BLANCO.map((b, i) => 0.5 * b + 0.5 * FONDO[i]);   // blanco al 50 % sobre el fondo
+  const COLOR_FINAL = [0x9B / 255, 0x6B / 255, 0xDF / 255];   // violeta: posiciones que ya cubren las tablas de finales
   const DURACION_FUNDIDO = 0.4;
 
   function radio(ply, tipo) {
@@ -105,7 +106,7 @@
         m[o + 4] = 0; m[o + 5] = s; m[o + 6] = 0; m[o + 7] = 0;
         m[o + 8] = 0; m[o + 9] = 0; m[o + 10] = s; m[o + 11] = 0;
         m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1;
-        const rgb = tipo === 1 ? COLOR_QUIESCENCIA : tipo === 3 ? COLOR_BLANCO
+        const rgb = tipo === 3 ? COLOR_BLANCO : c.final && c.final[g] ? COLOR_FINAL : tipo === 1 ? COLOR_QUIESCENCIA
           : tipo === 2 ? COLOR_TABLA : Arbol.colorEval(c.eval[g]);
         col[3 * i] = rgb[0]; col[3 * i + 1] = rgb[1]; col[3 * i + 2] = rgb[2];
         const pa = c.padre[g] >= 0 ? c.padre[g] - primero : i;

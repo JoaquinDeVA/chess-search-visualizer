@@ -22,6 +22,7 @@ function sintetica() {
       ply:      [0, 1, 0, 1, 1, 2, 2],
       iter:     [1, 1, 2, 2, 2, 2, 2],
       tipo:     [0, 0, 0, 0, 0, 1, 3],
+      final:    [0, 0, 0, 0, 0, 1, 1],
       eval:     [null, 0.5, null, 0.7, null, 0.3, null],
       t:        [0, 0.2, 1, 1.2, 1.4, 1.6, 2],
       legales:  [20, 0, 20, 0, 18, 0, 0],
@@ -84,7 +85,7 @@ test('reloj ida y vuelta', () => {
 
 test('contadores', () => {
   const c = A.contadores(sintetica(), 7);
-  assert.deepStrictEqual(c, { evaluados: 3, quiescencia: 1, podas: 19 + 18 + 16, tabla: 0, terminales: 1, iteracion: 2 });
+  assert.deepStrictEqual(c, { evaluados: 3, quiescencia: 1, podas: 19 + 18 + 16, tabla: 0, terminales: 1, finales: 2, iteracion: 2 });
   assert.strictEqual(A.contadores(sintetica(), 2).iteracion, 1);
 });
 

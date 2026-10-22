@@ -114,7 +114,8 @@
       else if (k === 'r' || k === 'R') { tRepro = 0; pausa = false; }
       else if (vistaDe[k]) {
         const nuevo = vistaDe[k];
-        if (nuevo === 'comparar' ? (G.nuevo && G.curso) : G[nuevo]) { modo = nuevo; aplicarModo(); }
+        // al cambiar de modo la reproducción vuelve a empezar
+        if (nuevo === 'comparar' ? (G.nuevo && G.curso) : G[nuevo]) { modo = nuevo; aplicarModo(); tRepro = 0; pausa = false; }
       }
       else if (k === 'c' || k === 'C') tour = !tour;
       else if (k === 'l' || k === 'L') lineaOn = !lineaOn;

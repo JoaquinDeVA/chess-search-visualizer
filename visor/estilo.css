@@ -104,3 +104,4 @@ body.comparando .tablero:not(.der) { right: auto; left: 20px; }
 #lt-barra::-moz-range-track { height: 10px; border-radius: 5px; background: #D5DEEE; }
 #lt-barra::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--naranja); }
 #lt-barra::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; }
+.panel .fila.final b { color: #9B6BDF; }

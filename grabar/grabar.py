@@ -18,7 +18,6 @@ sys.path.insert(0, "/path/to/chess-ai-engine/src")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from chess_engine.bots.iterative_model_book_bot import IterativeModelBookBot  # noqa: E402
-from chess_engine.knowledge.opening_book import OpeningBook  # noqa: E402
 from chess_engine.models.cards import CARDS_DIR  # noqa: E402
 from chess_engine.search.chess_game_state import ChessGameState  # noqa: E402
 from chess_engine.search.time_management import TimeManager  # noqa: E402
@@ -44,11 +43,17 @@ def posicion_de_pgn(ruta: Path, jugada: int, color: str) -> chess.Board:
     raise ValueError(f"La partida no llega a la jugada {jugada} de las {color}")
 
 
-def _bot(modelo: str, presupuesto_s: float, quiescencia_plies: int = 4) -> IterativeModelBookBot:
-    """Bot con el modelo dado, presupuesto fijo y libro de aperturas vacío (siempre busca)."""
+def _bot(modelo: str, presupuesto_s: float, quiescencia_plies: int = 4,
+         extras: bool = True) -> IterativeModelBookBot:
+    """Bot con el modelo dado y presupuesto fijo.
+
+    Con `extras` lleva lo que el motor trae por defecto (libro de aperturas y tablas de finales,
+    que solo se consultan en la raíz); sin ellos, como el bot del curso.
+    """
     gestor = TimeManager(min_turn_time=presupuesto_s, max_turn_time=presupuesto_s)
-    return IterativeModelBookBot(model=modelo, opening_book=OpeningBook({}),
-                                 max_depth=PROFUNDIDAD_MAXIMA, time_manager=gestor)
+    opciones = {} if extras else {"opening_book": None, "tablebase": None}
+    return IterativeModelBookBot(model=modelo, max_depth=PROFUNDIDAD_MAXIMA, time_manager=gestor,
+                                 quiescence_plies=quiescencia_plies, **opciones)
 
 
 def busqueda_real(modelo: str, board: chess.Board, presupuesto_s: float,
@@ -112,16 +117,16 @@ def precision_de_ficha(modelo: str) -> dict | None:
         return None
 
 
-def grabar(modelo, nombre, etiqueta, board, presupuesto_s, quiescencia_plies=4) -> dict:
+def grabar(modelo, nombre, etiqueta, board, presupuesto_s, quiescencia_plies=4,
+           extras=True) -> dict:
     """Búsqueda real + búsqueda trazada a la misma profundidad; devuelve `{meta, nodos}`."""
-    bot_real = _bot(modelo, presupuesto_s)
-    bot_real.quiescence_plies = quiescencia_plies
+    bot_real = _bot(modelo, presupuesto_s, quiescencia_plies, extras)
     real = busqueda_real(modelo, board, presupuesto_s, _bot_existente=bot_real)
     profundidad = real["profundidad"]
     linea = linea_principal(bot_real, board, profundidad)
 
     # Búsqueda trazada: bot nuevo, así que tablas y jugadas «killer» vacías.
-    bot = _bot(modelo, presupuesto_s)
+    bot = _bot(modelo, presupuesto_s, quiescencia_plies, extras)
     registro = Registro()
     # Si el reloj interrumpió una iteración más profunda, se repite con el mismo número de nodos.
     interrumpida = real["max_ply"] > profundidad
@@ -141,7 +146,7 @@ def grabar(modelo, nombre, etiqueta, board, presupuesto_s, quiescencia_plies=4) 
         "nombre": nombre, "etiqueta": etiqueta, "modelo": modelo, "fen": board.fen(),
         "presupuesto_s": presupuesto_s, "tiempo_real_s": real["tiempo_real_s"],
         "nodos_reales": real["nodos_reales"], "podas_reales": real["podas_reales"],
-        "profundidad": profundidad, "quiescencia_plies": quiescencia_plies,
+        "profundidad": profundidad, "quiescencia_plies": quiescencia_plies, "extras": extras,
         "jugada": {"uci": real["jugada_uci"], "san": board.san(jugada)},
         "linea": linea, "sin_poda": sin_poda(board, profundidad),
         "iteraciones": datos["iteraciones"], "precision": precision_de_ficha(modelo),
@@ -180,6 +185,8 @@ def main() -> None:
     p.add_argument("--fen", help="posición en FEN, en lugar de --pgn/--jugada/--color")
     p.add_argument("--presupuesto", type=float, default=3.0, help="segundos de búsqueda real")
     p.add_argument("--quiescencia", type=int, default=4, help="plies de quiescencia")
+    p.add_argument("--sin-extras", action="store_true",
+                   help="sin libro de aperturas ni tablas de finales, como el bot del curso")
     p.add_argument("--salida", type=Path, required=True, help="fichero .js de salida")
     a = p.parse_args()
     if a.fen:
@@ -188,12 +195,13 @@ def main() -> None:
         board = posicion_de_pgn(a.pgn, a.jugada, a.color)
     else:
         p.error("hace falta --fen, o bien --pgn con --jugada y --color")
-    g = grabar(a.modelo, a.nombre, a.etiqueta, board, a.presupuesto, a.quiescencia)
+    g = grabar(a.modelo, a.nombre, a.etiqueta, board, a.presupuesto, a.quiescencia,
+               not a.sin_extras)
     escribir_js(g, a.salida)
     m = g["meta"]
     print(f"{a.salida}: jugada {m['jugada']['san']}, profundidad {m['profundidad']}, "
           f"{len(g['nodos']['padre'])} nodos grabados ({m['nodos_reales']} reales), "
-          f"{m['tiempo_real_s']:.2f} s")
+          f"{sum(g['nodos']['final'])} cubiertos por las tablas, {m['tiempo_real_s']:.2f} s")
 
 
 if __name__ == "__main__":

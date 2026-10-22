@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import chess
 import pytest
 
-from grabar import escribir_js, grabar, posicion_de_pgn, precision_de_ficha, sin_poda
+from grabar import _bot, escribir_js, grabar, posicion_de_pgn, precision_de_ficha, sin_poda
 
 PGN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "datos", "partida-real.pgn")
 # Posición tras 37... Bf7 (la partida real, antes de 38. Re8+)
@@ -54,3 +54,9 @@ def test_grabar_con_heuristica():
     assert len({len(c) for c in nodos.values()}) == 1
     assert max(nodos["t"]) <= meta["tiempo_real_s"] + 1e-6
     assert meta["iteraciones"][-1]["profundidad"] == meta["profundidad"]
+
+
+def test_bot_sin_extras_como_el_curso():
+    bot = _bot("linear_material", 1.0, quiescencia_plies=0, extras=False)
+    assert bot.quiescence_plies == 0
+    assert bot.tablebase is None and bot.opening_book is None

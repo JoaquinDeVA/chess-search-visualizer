@@ -107,3 +107,12 @@ def test_limite_de_nodos_interrumpe_la_iteracion():
     assert registro.iteraciones[-1]["interrumpida"] is True
     # Tras el corte se siguen visitando los nodos del horizonte de las ramas que quedan abiertas.
     assert limite <= len(registro.padre) <= limite + 100
+
+
+def test_final_marca_lo_que_cubren_las_tablas():
+    # seis piezas: tras una captura quedan cinco y las tablas ya sabrían el resultado
+    r = buscar(fen="4k3/8/8/3p4/8/8/3R1P2/4K2N w - - 0 1", profundidad=2)
+    assert r.final[0] == 0
+    capturas = [i for i, j in enumerate(r.jugada) if j == "d2d5"]
+    assert capturas and all(r.final[i] == 1 for i in capturas)
+    assert all(r.final[i] == 0 for i, j in enumerate(r.jugada) if j == "e1e2")

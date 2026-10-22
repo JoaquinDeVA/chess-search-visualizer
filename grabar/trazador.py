@@ -18,7 +18,15 @@ from chess_engine.search.chess_problem import ChessProblem, chess_noisy_moves  #
 
 TIPO_NORMAL, TIPO_QUIESCENCIA, TIPO_TABLA, TIPO_TERMINAL = 0, 1, 2, 3
 
-COLUMNAS = ("padre", "jugada", "ply", "iter", "tipo", "eval", "t", "legales", "abiertos", "fen")
+COLUMNAS = ("padre", "jugada", "ply", "iter", "tipo", "eval", "t", "legales", "abiertos", "fen", "final")
+PIEZAS_TABLAS = 5  # las tablas de finales del motor cubren hasta cinco piezas sin enroques
+
+
+def cubierto_por_tablas(fen: str) -> int:
+    """1 si las tablas de finales ya saben el resultado de la posición (como `EndgameTablebase.covers`)."""
+    campos = fen.split()
+    piezas = sum(c.isalpha() for c in campos[0])
+    return int(piezas <= PIEZAS_TABLAS and campos[2] == "-")
 
 
 class Registro:
@@ -37,7 +45,7 @@ class Registro:
         """Añade un nodo y devuelve su índice."""
         tipo = TIPO_QUIESCENCIA if ply > self._iter else TIPO_NORMAL
         valores = (padre, jugada, ply, self._iter, tipo, None,
-                   time.perf_counter() - self.inicio, 0, 0, fen)
+                   time.perf_counter() - self.inicio, 0, 0, fen, cubierto_por_tablas(fen))
         for columna, valor in zip(COLUMNAS, valores):
             getattr(self, columna).append(valor)
         return len(self.padre) - 1
@@ -141,7 +149,7 @@ def busqueda_trazada(problema, estado, eval_fn, orden, max_profundidad: int,
     original = game_algorithms.advanced_heuristic_alphabeta_search
 
     def iteracion(*args, **kwargs):
-        registro.abrir_iteracion(kwargs["max_depth"], kwargs["state"].get_fen())
+        registro.abrir_iteracion(kwargs["max_depth"], kwargs["state"].get_board().fen())
         interrumpida = True
         try:
             movimiento, stats = original(*args, **kwargs)

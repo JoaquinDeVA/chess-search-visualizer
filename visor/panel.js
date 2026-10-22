@@ -25,6 +25,7 @@
       '<div class="fila"><span>Quiescencia</span><b data-k="quies"></b></div>' +
       '<div class="fila"><span>Ramas podadas</span><b data-k="podas"></b></div>' +
       '<div class="fila"><span>Ya analizadas (tabla)</span><b data-k="tabla"></b></div>' +
+      '<div class="fila final"><span>En las tablas de finales</span><b data-k="finales"></b></div>' +
       '<div class="pie">Sin podas habría mirado: <b data-k="sinpoda"></b> posiciones</div>' +
       '<div class="juega" data-k="juega"></div>';
     const q = k => raiz.querySelector('[data-k="' + k + '"]');
@@ -60,6 +61,8 @@
         q('quies').textContent = num(c.quiescencia);
         q('podas').textContent = num(c.podas);
         q('tabla').textContent = num(c.tabla);
+        q('finales').textContent = num(c.finales);
+        q('finales').parentNode.style.display = m.extras === false ? 'none' : '';   // el bot del curso no las tenía
         q('sinpoda').textContent = num(m.sin_poda);
         // solo al final y solo si es mayor que lo evaluado; si no, diría lo contrario de lo que se quiere mostrar
         pie.style.display = fin && m.sin_poda > c.evaluados ? '' : 'none';
