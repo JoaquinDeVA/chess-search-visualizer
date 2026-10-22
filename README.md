@@ -1,13 +1,15 @@
 # Demo: el árbol de búsqueda del motor de ajedrez
 
-Reproduce en 3D una búsqueda real del motor sobre una posición de la partida
-`datos/partida-real.pgn`. Cada nodo es una posición que el motor ha mirado; las
-ramas que ha descartado (podas) se ven como cortes. La reproducción arranca sola
+Reproduce en 3D una búsqueda real del motor. Cada nodo es una posición que el motor ha
+mirado; las ramas que ha descartado (podas) se ven como cortes. La reproducción arranca sola
 y se detiene al llegar al final.
 
-La posición grabada es la que hay **antes de la jugada 30 de blancas** (`Rxg7`).
-No se usa la jugada 38: allí el modelo nuevo encuentra `Nc6#` (mate en una) y
-para en 0,3 s, así que no se ve la escala de la búsqueda.
+La posición es un final de 7 piezas de una partida real del torneo de 10 min + 5 s del motor
+(`net4_pst` contra `linear_pst_terms`, `data/tournament/reference/129_…`, jugada 48 de negras):
+`8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48`. Se eligió para que, al fondo del árbol, algunas
+posiciones bajen a 5 piezas: ahí las tablas de finales ya sabrían el resultado y se pintan en
+**violeta** (un 4,6 % de los nodos). El motor solo consulta las tablas en la raíz, nunca dentro
+del árbol: el violeta marca dónde las tablas ya sabrían la respuesta, no una consulta real.
 
 ## Cómo abrirlo
 
@@ -20,7 +22,7 @@ en ese fichero y pégalo en Chrome o Firefox.
 ## Controles
 
 Barra inferior: botón ▶/❚❚ y un deslizador de tiempo. Para repetir, arrastra el
-deslizador al principio y pulsa ▶, o pulsa R. Arranca en pausa, con la vista del curso y la
+deslizador al principio y pulsa ▶, o pulsa R. Cambiar de vista (1, 2, 3) vuelve a empezar la reproducción. Arranca en pausa, con la vista del curso y la
 cámara libre (arrastrar para girar, rueda para acercar); C activa el recorrido automático
 de cámara y tocar la escena con el ratón lo vuelve a desactivar. La cabecera de la vista comparada
 dice «A los dos les daban 3 s». La línea «Sin podas habría mirado…» solo aparece al final.
@@ -45,18 +47,20 @@ Vistas por URL:
 
 ## Cifras de las grabaciones
 
-**Modelo nuevo** (`linear_material`, solo material, profundidad 5):
+**Modelo nuevo** (`linear_pst_terms`, el bot por defecto: quiescencia, libro de aperturas y tablas
+de finales; profundidad 4 completa y la 5 interrumpida por el reloj):
 
-- 58.418 posiciones visitadas (52.206 evaluadas), 3.959 de quiescencia
-- 133.170 ramas podadas; 279 de la tabla de transposiciones
-- sin podas habría mirado 107.785.139 posiciones
-- tiempo: 3,1 s; juega `Rxg7`
-- parecido a Stockfish (Spearman) 0,48; acierta la mejor jugada el 19 %; 0,02 ms por posición
+- 49.235 posiciones visitadas (43.637 evaluadas), 10.981 de quiescencia
+- 75.098 ramas podadas; 600 de la tabla de transposiciones; 2.258 que ya cubren las tablas de finales
+- sin podas habría mirado 183.688 posiciones
+- tiempo: 4,2 s (le daban 3 s; el motor siempre completa la profundidad 3); juega `Qa4+`
+- parecido a Stockfish (Spearman) 0,65; acierta la mejor jugada el 20 %; 0,11 ms por posición
 
-**Red del curso** (`cnn_resnet`, profundidad 1):
+**Red del curso** (`cnn_resnet`, como el bot de diciembre: sin quiescencia, sin libro ni tablas;
+profundidad 2):
 
-- 172 posiciones, 111 de quiescencia, 110 podadas
-- tiempo: 4,3 s; juega `Qg8+`
+- 321 posiciones (283 evaluadas), 386 podadas
+- tiempo: 5,2 s; juega `Qc2+`
 - parecido a Stockfish 0,37; acierta la mejor jugada el 20 %; 24 ms por posición
 
 ## Volver a grabar
@@ -64,9 +68,9 @@ Vistas por URL:
 Desde `demo-ajedrez/grabar`, con el entorno virtual del motor:
 
 ```
-/path/to/chess-ai-engine/.venv/bin/python grabar.py --modelo linear_material --nombre nuevo --etiqueta "Modelo nuevo (solo material)" --pgn ../datos/partida-real.pgn --jugada 30 --color blancas --presupuesto 3 --salida ../datos/nuevo.js
+/path/to/chess-ai-engine/.venv/bin/python grabar.py --modelo linear_pst_terms --nombre nuevo --etiqueta "Modelo nuevo" --fen "8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48" --presupuesto 3 --salida ../datos/nuevo.js
 
-/path/to/chess-ai-engine/.venv/bin/python grabar.py --modelo cnn_resnet --nombre curso --etiqueta "Red del curso (diciembre)" --pgn ../datos/partida-real.pgn --jugada 30 --color blancas --presupuesto 3 --salida ../datos/curso.js
+/path/to/chess-ai-engine/.venv/bin/python grabar.py --modelo cnn_resnet --nombre curso --etiqueta "Red del curso (diciembre)" --fen "8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48" --presupuesto 3 --quiescencia 0 --sin-extras --salida ../datos/curso.js
 ```
 
 El tiempo de búsqueda cambia entre ejecuciones, porque el motor estima si la
