@@ -116,12 +116,13 @@
   // Cuentas acumuladas sobre los nodos 0..hasta-1.
   function contadores(grabacion, hasta) {
     const c = grabacion.nodos;
-    const r = { evaluados: 0, quiescencia: 0, podas: 0, tabla: 0, terminales: 0, finales: 0, iteracion: 0 };
+    const r = { evaluados: 0, quiescencia: 0, podas: 0, tabla: 0, terminales: 0, finales: 0, nulas: 0, iteracion: 0 };
     for (let i = 0; i < hasta; i++) {
       if (c.eval[i] !== null) r.evaluados++;
       if (c.tipo[i] === 1) r.quiescencia++;
       else if (c.tipo[i] === 2) r.tabla++;
       else if (c.tipo[i] === 3) r.terminales++;
+      else if (c.tipo[i] === 4) r.nulas++;
       if (c.final && c.final[i]) r.finales++;
       if (c.abiertos[i] > 0) r.podas += Math.max(0, c.legales[i] - c.abiertos[i]);
     }

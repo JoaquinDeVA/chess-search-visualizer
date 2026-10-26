@@ -70,7 +70,7 @@ html, body {
 }
 .precision b { font-variant-numeric: tabular-nums; color: var(--azul); }
 body.comparando .precision { display: block; }
-body.comparando .izq { top: 84px; }
+body.comparando .izq { top: 116px; }
 #cabecera {
   display: none; position: fixed; top: 12px; left: 0; right: 0; text-align: center; pointer-events: none;
   font-family: "Roboto Slab", serif; font-weight: 700; font-size: 40px; color: #fff; z-index: 5;
@@ -112,3 +112,8 @@ body.comparando .tablero:not(.der) { right: auto; left: 20px; }
 #lt-barra::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--naranja); }
 #lt-barra::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; }
 .panel .fila.final b { color: #9B6BDF; }
+.panel .fila.nula b { color: #E8C547; }
+#cabecera .elegir { margin-top: 6px; display: flex; gap: 10px; justify-content: center; align-items: center;
+  font-family: "Public Sans", sans-serif; font-size: 15px; color: #9AA3B2; }
+#cabecera select { font: inherit; font-size: 15px; color: #1B2433; background: #FBFCFE; border: 0;
+  border-radius: 6px; padding: 4px 8px; pointer-events: auto; }

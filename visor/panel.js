@@ -26,7 +26,9 @@
       '<div class="fila"><span>Ramas podadas</span><b data-k="podas"></b></div>' +
       '<div class="fila"><span>Ya analizadas (tabla)</span><b data-k="tabla"></b></div>' +
       '<div class="fila final"><span>En las tablas de finales</span><b data-k="finales"></b></div>' +
+      '<div class="fila nula"><span>Pasando el turno (null move)</span><b data-k="nulas"></b></div>' +
       '<div class="pie">Sin podas habría mirado: <b data-k="sinpoda"></b> posiciones</div>' +
+      '<div class="pie completa" data-k="completa"></div>' +
       '<div class="juega" data-k="juega"></div>';
     const q = k => raiz.querySelector('[data-k="' + k + '"]');
     const titulo = raiz.querySelector('h1');
@@ -63,6 +65,13 @@
         q('tabla').textContent = num(c.tabla);
         q('finales').textContent = num(c.finales);
         q('finales').parentNode.style.display = m.extras === false ? 'none' : '';   // el bot del curso no las tenía
+        q('nulas').textContent = num(c.nulas);
+        q('nulas').parentNode.style.display = m.busqueda_completa ? '' : 'none';   // solo el motor en Rust la usa
+        // el árbol grabado es un trozo de la búsqueda: la completa, con todo el tiempo, va aparte
+        const bc = m.busqueda_completa;
+        q('completa').innerHTML = bc ? 'Con los ' + dec(m.presupuesto_s, 0) + ' s enteros: <b>' + num(bc.nodos) +
+          '</b> posiciones, ' + bc.profundidad + ' jugadas' : '';
+        q('completa').style.display = bc && fin ? '' : 'none';
         q('sinpoda').textContent = (m.sin_poda_estimado ? 'unos ' : '') + num(m.sin_poda);   // más allá de 5 plies, extrapolado
         // solo al final y solo si es mayor que lo evaluado; si no, diría lo contrario de lo que se quiere mostrar
         pie.style.display = fin && m.sin_poda > c.evaluados ? '' : 'none';

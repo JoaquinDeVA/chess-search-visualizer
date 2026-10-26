@@ -98,6 +98,11 @@ def grabar(modelo, nombre, etiqueta, board, presupuesto_s, limite_nodos) -> dict
     trazado.trazado_empezar(limite_nodos)
     jugada = bot.search(board.copy(), float("inf"))
     nodos, iteraciones = trazado.trazado_terminar()
+    # el visor dibuja la última iteración: si el corte dejó una a medias, se quita y se queda la
+    # última completa, que es la que decide la jugada
+    if len(iteraciones) > 1 and iteraciones[-1][3]:
+        corte = iteraciones.pop()[1]
+        nodos = {k: v[:corte] for k, v in nodos.items()}
     est = bot.last_search_stats
     sys.modules["chess_engine._core"] = nucleo_real
     chess_engine._core = nucleo_real

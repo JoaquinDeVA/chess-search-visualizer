@@ -16,10 +16,12 @@
     const G = window.GRABACIONES;
     const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 17.4;   // 20 s reproducidos un 15 % más rápido
     const final = params.get('t') === 'final';
-    const vistaDe = { '1': 'curso', '2': 'nuevo', '3': 'comparar' };
-    let modo = ['nuevo', 'curso', 'comparar'].includes(params.get('vista')) ? params.get('vista') : 'curso';
-    if (modo !== 'comparar' && !G[modo]) modo = G.nuevo ? 'nuevo' : 'curso';
-    if (modo === 'comparar' && !(G.nuevo && G.curso)) modo = G.nuevo ? 'nuevo' : 'curso';
+    // grabaciones en el orden de la historia; la comparación empieza con las dos últimas
+    const ORDEN = ['curso', 'nuevo', 'rust'].filter(n => G[n]);
+    const vistaDe = { '1': 'curso', '2': 'nuevo', '3': 'rust', '4': 'comparar' };
+    const par = ORDEN.slice(-2);
+    let modo = params.get('vista') || 'curso';
+    if (modo === 'comparar' ? ORDEN.length < 2 : !G[modo]) modo = ORDEN[0];
 
     const vistas = { a: document.getElementById('vista-a'), b: document.getElementById('vista-b') };
     const cabecera = document.getElementById('cabecera');
@@ -66,14 +68,30 @@
     function aplicarModo() {
       document.body.classList.toggle('comparando', modo === 'comparar');
       for (const v of Object.values(ventanas)) v.elementos.forEach(e => e.remove());
-      const nombres = modo === 'comparar' ? ['curso', 'nuevo'] : [modo];
+      const nombres = modo === 'comparar' ? par : [modo];
       activas = nombres.map(ventana);
       activas.forEach((v, i) => colocar(v, i === 0 ? vistas.a : vistas.b));
-      const presupuesto = (activas[0].grab.meta.presupuesto_s);
-      cabecera.textContent = 'A los dos les daban ' + dec(presupuesto, 0) + ' s';
+      const presupuestos = activas.map(v => v.grab.meta.presupuesto_s);
+      titulo.textContent = presupuestos[0] === presupuestos[1]
+        ? 'A los dos les daban ' + dec(presupuestos[0], 0) + ' s' : 'Comparación';
+      selectores.forEach((s, i) => { s.value = par[i]; });
       // fin de la línea de tiempo real: el mayor de los que se ven
       finReal = Math.max(...activas.map(v => v.grab.meta.tiempo_real_s));
     }
+
+    // cabecera de la comparación: título y dos selectores (por defecto, las dos últimas grabaciones)
+    cabecera.innerHTML = '<div class="titulo"></div><div class="elegir"><select></select><span>frente a</span><select></select></div>';
+    const titulo = cabecera.querySelector('.titulo');
+    const selectores = [...cabecera.querySelectorAll('select')];
+    selectores.forEach((s, i) => {
+      for (const n of ORDEN) s.add(new Option(G[n].meta.etiqueta, n));
+      s.addEventListener('change', () => {
+        if (s.value === par[1 - i]) par[1 - i] = par[i];   // si elige la otra, se intercambian
+        par[i] = s.value;
+        s.blur();
+        aplicarModo(); tRepro = 0; pausa = true;
+      });
+    });
 
     let finReal = 1, tRepro = final ? DUR : 0, pausa = true, tour = false, lineaOn = true, arrastrando = false;
 
@@ -115,7 +133,7 @@
       else if (vistaDe[k]) {
         const nuevo = vistaDe[k];
         // al cambiar de modo la reproducción vuelve al principio, en pausa
-        if (nuevo === 'comparar' ? (G.nuevo && G.curso) : G[nuevo]) { modo = nuevo; aplicarModo(); tRepro = 0; pausa = true; }
+        if (nuevo === 'comparar' ? ORDEN.length >= 2 : G[nuevo]) { modo = nuevo; aplicarModo(); tRepro = 0; pausa = true; }
       }
       else if (k === 'c' || k === 'C') tour = !tour;
       else if (k === 'l' || k === 'L') lineaOn = !lineaOn;

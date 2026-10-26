@@ -32,8 +32,9 @@ dice «A los dos les daban 5 s». La línea «Sin podas habría mirado…» solo
 | Espacio | pausa / sigue |
 | R | vuelve al principio |
 | 1 | vista del curso |
-| 2 | vista del modelo nuevo |
-| 3 | vista comparada |
+| 2 | vista del modelo nuevo (búsqueda en Python, 22 oct.) |
+| 3 | vista del motor en Rust (25 oct.) |
+| 4 | vista comparada: por defecto el modelo nuevo frente al motor en Rust; en la cabecera se eligen las dos |
 | C | cámara automática, sí o no |
 | L | muestra u oculta la línea elegida (se enciende sola al final) |
 | F | pantalla completa |
@@ -41,7 +42,7 @@ dice «A los dos les daban 5 s». La línea «Sin podas habría mirado…» solo
 
 Vistas por URL:
 
-- `?vista=curso` (por defecto), `?vista=nuevo` o `?vista=comparar`
+- `?vista=curso` (por defecto), `?vista=nuevo`, `?vista=rust` o `?vista=comparar`
 - `&t=final` para abrir directamente en el estado final
 - `&dur=17.4` para cambiar la duración de la reproducción (en segundos; 17,4 por defecto)
 
@@ -60,6 +61,21 @@ profundidad 2 completa y la 3 interrumpida por el reloj):
 - 461 posiciones
 - tiempo: 8,1 s (le daban 5 s; el motor siempre intenta completar la profundidad 3); juega `Qc2+`, la misma jugada
 - parecido a Stockfish 0,37; acierta la mejor jugada el 20 %; 24 ms por posición
+
+**Motor en Rust** (`linear_pst_terms` con el núcleo en Rust del 25 de octubre y sus técnicas por defecto:
+null move, PVS, ventanas de aspiración, historia y jugada de la tabla):
+
+- grabación cortada al terminar la iteración 8: 70.752 posiciones (la última iteración, la que se dibuja,
+  tiene 33.112), en 0,11 s; juega `Qc2+`
+- en amarillo, 1.572 nodos en los que el motor pasa el turno (null move) para ver si puede descartar la rama
+- con los 5 s enteros: 3.738.669 posiciones y profundidad 13
+- «Sin podas habría mirado» va precedido de «unos»: se cuenta exacto hasta 5 plies y se extrapola el resto
+
+El núcleo en Rust no registra el árbol. `motor-trazado/` es una copia suya (del motor en el commit
+`7872011`) con el registro añadido en `rust/src/search/trazado.rs` y unas llamadas en `search/mod.rs` y
+`py.rs`; con el registro apagado busca igual que el original (pasan sus 50 pruebas, incluidas las que
+comparan la búsqueda nodo a nodo). Para compilarla: `cd motor-trazado/rust && cargo build --release
+--features python && cp target/release/lib_core.so ../_core.abi3.so`.
 
 ## Volver a grabar
 
@@ -94,3 +110,13 @@ Ajustes del sistema.
 cd grabar && /path/to/chess-ai-engine/.venv/bin/python -m pytest -q
 cd visor && node --test pruebas/*.test.js
 ```
+
+Motor en Rust (con `motor-trazado` compilado):
+
+```
+/path/to/chess-ai-engine/.venv/bin/python grabar_rust.py --nombre rust --etiqueta "Motor en Rust (25 oct.)" --fen "8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48" --presupuesto 5 --nodos 70753 --salida ../datos/rust.js
+```
+
+`grabar.py` (el de la búsqueda en Python) ya no puede volver a grabar: el motor quitó esa búsqueda el
+25 de octubre. Las grabaciones `nuevo.js` y `curso.js` se quedan como estaban.
+
