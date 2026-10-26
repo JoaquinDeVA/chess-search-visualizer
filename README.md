@@ -65,10 +65,11 @@ profundidad 2 completa y la 3 interrumpida por el reloj):
 **Motor en Rust** (`linear_pst_terms` con el núcleo en Rust del 25 de octubre y sus técnicas por defecto:
 null move, PVS, ventanas de aspiración, historia y jugada de la tabla):
 
-- grabación cortada al terminar la iteración 8: 70.752 posiciones (la última iteración, la que se dibuja,
-  tiene 33.112), en 0,11 s; juega `Qc2+`
-- en amarillo, 1.572 nodos en los que el motor pasa el turno (null move) para ver si puede descartar la rama
-- con los 5 s enteros: 3.738.669 posiciones y profundidad 13, es decir, 1,5 µs por posición (búsqueda incluida). Es el tiempo que muestra el recuadro de abajo: el de la ficha del modelo (0,11 ms) es de la evaluación en Python, del 21 de octubre. El parecido con Stockfish (0,65) y el acierto (20 %) no cambian, porque el modelo es el mismo
+- grabación cortada al terminar la iteración 9: 176.641 posiciones (la última iteración, la que se dibuja,
+  tiene 105.889), en 0,28 s; juega `Qc2+`. Con reloj común, acaba en el primer 8 % de la reproducción
+- en amarillo, 2.781 nodos en los que el motor pasa el turno (null move) para ver si puede descartar la rama;
+  11.541 ya los cubren las tablas de finales
+- con los 5 s enteros: 3.738.669 posiciones y profundidad 13, es decir, 1,6 µs por posición (búsqueda incluida). Es el tiempo que muestra el recuadro de abajo: el de la ficha del modelo (0,11 ms) es de la evaluación en Python, del 21 de octubre. El parecido con Stockfish (0,65) y el acierto (20 %) no cambian, porque el modelo es el mismo
 - «Sin podas habría mirado» va precedido de «unos»: se cuenta exacto hasta 5 plies y se extrapola el resto
 
 El núcleo en Rust no registra el árbol. `motor-trazado/` es una copia suya (del motor en el commit
@@ -114,9 +115,11 @@ cd visor && node --test pruebas/*.test.js
 Motor en Rust (con `motor-trazado` compilado):
 
 ```
-/path/to/chess-ai-engine/.venv/bin/python grabar_rust.py --nombre rust --etiqueta "Motor en Rust (25 oct.)" --fen "8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48" --presupuesto 5 --nodos 70753 --salida ../datos/rust.js
+/path/to/chess-ai-engine/.venv/bin/python grabar_rust.py --nombre rust --etiqueta "Motor en Rust (25 oct.)" --fen "8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48" --presupuesto 5 --nodos 176642 --salida ../datos/rust.js
 ```
 
 `grabar.py` (el de la búsqueda en Python) ya no puede volver a grabar: el motor quitó esa búsqueda el
 25 de octubre. Las grabaciones `nuevo.js` y `curso.js` se quedan como estaban.
 
+La cifra «con los 5 s enteros» depende de la carga del ordenador: hay que grabar con él libre (con un
+Chrome de pruebas a la vez salió 1,4 M en lugar de 3,7 M).
