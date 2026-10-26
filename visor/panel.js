@@ -63,7 +63,7 @@
         q('tabla').textContent = num(c.tabla);
         q('finales').textContent = num(c.finales);
         q('finales').parentNode.style.display = m.extras === false ? 'none' : '';   // el bot del curso no las tenía
-        q('sinpoda').textContent = num(m.sin_poda);
+        q('sinpoda').textContent = (m.sin_poda_estimado ? 'unos ' : '') + num(m.sin_poda);   // más allá de 5 plies, extrapolado
         // solo al final y solo si es mayor que lo evaluado; si no, diría lo contrario de lo que se quiere mostrar
         pie.style.display = fin && m.sin_poda > c.evaluados ? '' : 'none';
         q('juega').textContent = fin ? 'Juega: ' + m.jugada.san : '';

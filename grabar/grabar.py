@@ -22,8 +22,6 @@ from chess_engine.models.cards import CARDS_DIR  # noqa: E402
 from chess_engine.search.chess_game_state import ChessGameState  # noqa: E402
 from chess_engine.search.time_management import TimeManager  # noqa: E402
 
-from trazador import (EstadoTrazado, ProblemaTrazado, Registro,  # noqa: E402
-                      busqueda_trazada, evaluador_trazado)
 
 PROFUNDIDAD_MAXIMA = 64  # tope de seguridad: en la práctica manda el presupuesto de tiempo
 
@@ -120,6 +118,10 @@ def precision_de_ficha(modelo: str) -> dict | None:
 def grabar(modelo, nombre, etiqueta, board, presupuesto_s, quiescencia_plies=4,
            extras=True) -> dict:
     """Búsqueda real + búsqueda trazada a la misma profundidad; devuelve `{meta, nodos}`."""
+    # trazador.py parchea la búsqueda en Python, que el motor ya no tiene desde el núcleo en Rust
+    # (25 oct.): se importa aquí para que el resto de utilidades siga sirviendo a grabar_rust.py.
+    from trazador import (EstadoTrazado, ProblemaTrazado, Registro, busqueda_trazada,
+                          evaluador_trazado)
     bot_real = _bot(modelo, presupuesto_s, quiescencia_plies, extras)
     real = busqueda_real(modelo, board, presupuesto_s, _bot_existente=bot_real)
     profundidad = real["profundidad"]
