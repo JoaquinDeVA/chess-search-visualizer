@@ -126,7 +126,10 @@ def grabar(modelo, nombre, etiqueta, board, presupuesto_s, limite_nodos) -> dict
         "sin_poda_estimado": sin_poda_estimado(board, profundidad)[1],
         "iteraciones": [{"profundidad": p, "primero": a, "ultimo": b, "interrumpida": i}
                         for p, a, b, i in iteraciones],
-        "precision": precision_de_ficha(modelo),
+        # el parecido y el acierto son del modelo (iguales en Rust); el tiempo de la ficha es de la
+        # evaluación en Python, así que se pone el de la búsqueda completa: posiciones entre segundos
+        "precision": dict(precision_de_ficha(modelo), us_por_eval=1e6 * tiempo_real / real.nodes_visited,
+                          tiempo_con_busqueda=True),
         # la búsqueda completa con todo el presupuesto, para el panel
         "busqueda_completa": {"nodos": real.nodes_visited, "profundidad": real.completed_depth,
                               "tiempo_s": tiempo_real, "jugada": board.san(jugada_real)},

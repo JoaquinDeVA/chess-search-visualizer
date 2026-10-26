@@ -117,3 +117,4 @@ body.comparando .tablero:not(.der) { right: auto; left: 20px; }
   font-family: "Public Sans", sans-serif; font-size: 15px; color: #9AA3B2; }
 #cabecera select { font: inherit; font-size: 15px; color: #1B2433; background: #FBFCFE; border: 0;
   border-radius: 6px; padding: 4px 8px; pointer-events: auto; }
+.precision .nota { color: #667085; font-size: 0.9em; }

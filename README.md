@@ -68,7 +68,7 @@ null move, PVS, ventanas de aspiración, historia y jugada de la tabla):
 - grabación cortada al terminar la iteración 8: 70.752 posiciones (la última iteración, la que se dibuja,
   tiene 33.112), en 0,11 s; juega `Qc2+`
 - en amarillo, 1.572 nodos en los que el motor pasa el turno (null move) para ver si puede descartar la rama
-- con los 5 s enteros: 3.738.669 posiciones y profundidad 13
+- con los 5 s enteros: 3.738.669 posiciones y profundidad 13, es decir, 1,5 µs por posición (búsqueda incluida). Es el tiempo que muestra el recuadro de abajo: el de la ficha del modelo (0,11 ms) es de la evaluación en Python, del 21 de octubre. El parecido con Stockfish (0,65) y el acierto (20 %) no cambian, porque el modelo es el mismo
 - «Sin podas habría mirado» va precedido de «unos»: se cuenta exacto hasta 5 plies y se extrapola el resto
 
 El núcleo en Rust no registra el árbol. `motor-trazado/` es una copia suya (del motor en el commit

@@ -7,6 +7,7 @@
   const lerpV = (a, b, t) => a.clone().lerp(b, t);
 
   function formatoMs(us) {
+    if (us < 10) return dec(us, 1) + ' µs';
     const ms = us / 1000;
     return ms < 1 ? dec(ms, 2) + ' ms' : ms < 10 ? dec(ms, 1) + ' ms' : dec(Math.round(ms), 0) + ' ms';
   }
@@ -42,7 +43,8 @@
         prec.innerHTML =
           'Se parece a Stockfish: <b>' + dec(p.spearman, 2) + '</b><br>' +
           'Acierta la mejor jugada: <b>' + Math.round(100 * p.acierto_jugada) + ' %</b><br>' +
-          'Tarda por posición: <b>' + formatoMs(p.us_por_eval) + '</b>';
+          'Tarda por posición: <b>' + formatoMs(p.us_por_eval) + '</b>' +
+          (p.tiempo_con_busqueda ? ' <span class="nota">(con la búsqueda)</span>' : '');
       }
       izq.append(panelEl, prec);
       const tabEl = document.createElement('div'); tabEl.className = 'tablero';
