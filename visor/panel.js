@@ -11,6 +11,11 @@
   const num = n => fmt.format(n);
   const dec = (x, d) => x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
 
+  // Jugada en notación española (C caballo, A alfil, T torre, D dama, R rey): Nxb5 -> Cxb5.
+  // En SAN solo las piezas van en mayúscula; las columnas van en minúscula y O-O no cambia.
+  const LETRA_ES = { N: 'C', B: 'A', R: 'T', Q: 'D', K: 'R' };
+  const sanEs = san => san.replace(/[NBRQK]/g, l => LETRA_ES[l]);
+
   // Casilla "e4" -> índice 0..63 con a8 = 0
   const casilla = s => (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97);
 
@@ -18,15 +23,16 @@
     tableroEl = tableroEl || document.getElementById('tablero');
     raiz.innerHTML =
       '<h1></h1>' +
-      '<div class="fila"><span>Posiciones evaluadas</span><b data-k="eval"></b></div>' +
+      // cada fila lleva una muestra del color con que el árbol pinta esos nodos: hace de leyenda
+      '<div class="fila"><span><i class="muestra m-eval"></i>Posiciones evaluadas</span><b data-k="eval"></b></div>' +
       '<div class="fila"><span>Tiempo de búsqueda</span><b data-k="tiempo"></b></div>' +
       '<div class="reloj"><div></div></div>' +
       '<div class="fila"><span>Profundidad</span><b data-k="prof"></b></div>' +
-      '<div class="fila"><span>Quiescencia</span><b data-k="quies"></b></div>' +
-      '<div class="fila"><span>Ramas podadas</span><b data-k="podas"></b></div>' +
-      '<div class="fila"><span>Ya analizadas (tabla)</span><b data-k="tabla"></b></div>' +
-      '<div class="fila final"><span>En las tablas de finales</span><b data-k="finales"></b></div>' +
-      '<div class="fila nula"><span>Pasando el turno (null move)</span><b data-k="nulas"></b></div>' +
+      '<div class="fila"><span><i class="muestra m-quies"></i>Capturas extra (quiescencia)</span><b data-k="quies"></b></div>' +
+      '<div class="fila"><span><i class="muestra m-poda"></i>Ramas podadas</span><b data-k="podas"></b></div>' +
+      '<div class="fila"><span><i class="muestra m-tabla"></i>Ya analizadas (tabla)</span><b data-k="tabla"></b></div>' +
+      '<div class="fila final"><span><i class="muestra m-final"></i>En las tablas de finales</span><b data-k="finales"></b></div>' +
+      '<div class="fila nula"><span><i class="muestra m-nula"></i>Pasando el turno (null move)</span><b data-k="nulas"></b></div>' +
       '<div class="pie">Sin podas habría mirado: <b data-k="sinpoda"></b> posiciones</div>' +
       '<div class="pie completa" data-k="completa"></div>' +
       '<div class="juega" data-k="juega"></div>';
@@ -75,7 +81,7 @@
         q('sinpoda').textContent = (m.sin_poda_estimado ? 'unos ' : '') + num(m.sin_poda);   // más allá de 5 plies, extrapolado
         // solo al final y solo si es mayor que lo evaluado; si no, diría lo contrario de lo que se quiere mostrar
         pie.style.display = fin && m.sin_poda > c.evaluados ? '' : 'none';
-        q('juega').textContent = fin ? 'Juega: ' + m.jugada.san : '';
+        q('juega').textContent = fin ? 'Juega: ' + sanEs(m.jugada.san) : '';
       },
 
       // Dibuja el tablero de un FEN y marca origen y destino de la jugada (UCI), si la hay.

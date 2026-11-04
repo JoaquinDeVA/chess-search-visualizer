@@ -1,9 +1,9 @@
-/* Fuentes incluidas en demos/fuentes, para que se vea igual en un ordenador sin ellas instaladas */
-@font-face { font-family: "Public Sans"; src: local("Public Sans"), url("../../fuentes/PublicSans-Regular.ttf"); font-weight: 400; }
-@font-face { font-family: "Public Sans"; src: local("Public Sans SemiBold"), url("../../fuentes/PublicSans-SemiBold.ttf"); font-weight: 600; }
-@font-face { font-family: "Public Sans"; src: local("Public Sans Bold"), url("../../fuentes/PublicSans-Bold.ttf"); font-weight: 700; }
-@font-face { font-family: "Roboto Slab"; src: local("Roboto Slab"), url("../../fuentes/RobotoSlab-Regular.otf"); font-weight: 400; }
-@font-face { font-family: "Roboto Slab"; src: local("Roboto Slab Bold"), url("../../fuentes/RobotoSlab-Bold.otf"); font-weight: 700; }
+/* Fuentes incluidas en visor/fuentes, para que se vea igual en un ordenador sin ellas instaladas */
+@font-face { font-family: "Public Sans"; src: local("Public Sans"), url("fuentes/PublicSans-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Public Sans"; src: local("Public Sans SemiBold"), url("fuentes/PublicSans-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Public Sans"; src: local("Public Sans Bold"), url("fuentes/PublicSans-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "Roboto Slab"; src: local("Roboto Slab"), url("fuentes/RobotoSlab-Regular.otf"); font-weight: 400; }
+@font-face { font-family: "Roboto Slab"; src: local("Roboto Slab Bold"), url("fuentes/RobotoSlab-Bold.otf"); font-weight: 700; }
 
 /* Visor de la demo: escena a pantalla completa y paneles sobre ella */
 :root {
@@ -21,29 +21,29 @@ html, body {
 #vista-b { display: none; }
 
 .panel {
-  width: 390px; padding: 18px 20px 16px;
+  width: 440px; padding: 20px 22px 18px;
   background: rgba(251, 252, 254, 0.92); border-radius: 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); pointer-events: none;
 }
 .panel h1 {
-  font-family: "Roboto Slab", serif; font-size: 22px; line-height: 1.2;
+  font-family: "Roboto Slab", serif; font-size: 26px; line-height: 1.2;
   margin: 0 0 12px; color: var(--azul); font-weight: 700;
 }
 .panel .fila {
   display: flex; justify-content: space-between; align-items: baseline;
-  padding: 5px 0; font-size: 16px; border-bottom: 1px solid #E1E8F4;
+  padding: 5px 0; font-size: 18px; border-bottom: 1px solid #E1E8F4;
 }
 .panel .fila span:first-child { color: var(--gris); }
 .panel .fila b { font-variant-numeric: tabular-nums; font-weight: 700; }
 .panel .reloj { height: 8px; margin: 6px 0 4px; background: var(--azul-claro); border-radius: 4px; overflow: hidden; }
 .panel .reloj div { height: 100%; width: 0; background: var(--naranja); }
-.panel .pie { margin-top: 12px; font-size: 14px; color: var(--gris); }
+.panel .pie { margin-top: 12px; font-size: 16px; color: var(--gris); }
 .panel .pie b { color: var(--tinta); }
-.panel .juega { margin-top: 6px; font-size: 24px; font-weight: 700; color: var(--azul); min-height: 32px; }
-.panel .aviso { color: var(--naranja); font-weight: 600; font-size: 14px; }
+.panel .juega { margin-top: 6px; font-size: 30px; font-weight: 700; color: var(--azul); min-height: 32px; }
+.panel .aviso { color: #B85A0C; font-weight: 600; font-size: 0.85em; }
 
 .tablero {
-  position: absolute; right: 20px; bottom: 112px; width: 264px; padding: 8px;
+  position: absolute; right: 20px; bottom: 134px; width: 264px; padding: 8px;
   background: rgba(251, 252, 254, 0.92); border-radius: 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); pointer-events: none;
 }
@@ -63,7 +63,7 @@ html, body {
 }
 
 /* columna izquierda de cada vista: panel y, en la comparada, precisión */
-.izq { position: absolute; top: 20px; left: 20px; width: 390px; pointer-events: none; }
+.izq { position: absolute; top: 20px; left: 20px; width: 440px; pointer-events: none; }
 .precision {
   display: none; margin-top: 10px; padding: 12px 20px; font-size: 16px; line-height: 1.6;
   background: rgba(251, 252, 254, 0.92); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
@@ -78,14 +78,22 @@ body.comparando .izq { top: 116px; }
 body.comparando #cabecera { display: block; }
 body.comparando #vista-b { display: block; }
 body.comparando #vista-a { border-right: 2px solid #1B2433; }
+body.comparando .panel { border-top: 6px solid var(--azul); }
+body.comparando .der .panel { border-top-color: var(--naranja); }
 #ayuda {
-  position: fixed; left: 0; right: 0; bottom: 10px; text-align: center; pointer-events: none;
-  font-size: 14px; color: var(--gris); z-index: 5;
+  position: fixed; left: 0; right: 0; bottom: 8px; text-align: center; pointer-events: none;
+  font-size: 14px; line-height: 22px; color: #9AA3B2; z-index: 5; padding: 0 16px;
 }
-body.comparando .izq, body.comparando .panel { width: 320px; }
+/* dos líneas: arriba, la reproducción; abajo, explorar el árbol */
+#ayuda span { white-space: nowrap; margin: 0 9px; }
+#ayuda kbd {
+  display: inline-block; min-width: 1.6em; padding: 0 5px; margin-right: 4px; border-radius: 4px;
+  font: 600 13px/1.5 "Public Sans", sans-serif; color: #E6EAF0; background: #262E3D; border: 1px solid #3A4458;
+}
+body.comparando .izq, body.comparando .panel { width: 330px; }
 body.comparando .panel { padding: 14px 16px 12px; }
 body.comparando .panel h1 { font-size: 19px; margin-bottom: 8px; }
-body.comparando .panel .fila { font-size: 14px; padding: 4px 0; }
+body.comparando .panel .fila { font-size: 15px; padding: 4px 0; }
 body.comparando .panel .juega { font-size: 21px; }
 body.comparando .precision { padding: 10px 16px; font-size: 14px; }
 body.comparando .tablero { width: 208px; padding: 6px; }
@@ -94,9 +102,8 @@ body.comparando .tablero .casilla { font-size: 20px; }
 /* en la vista comparada, el panel del modelo nuevo va en la esquina exterior derecha */
 .izq.der { left: auto; right: 20px; }
 .tablero.der { right: auto; left: 20px; }
-body.comparando .tablero:not(.der) { right: auto; left: 20px; }
 #linea-tiempo {
-  position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); width: min(1000px, 94vw);
+  position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); width: min(1000px, 94vw);
   display: flex; align-items: center; gap: 16px; padding: 8px 18px; z-index: 6;
   background: rgba(251, 252, 254, 0.94); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
 }
@@ -111,19 +118,43 @@ body.comparando .tablero:not(.der) { right: auto; left: 20px; }
 #lt-barra::-moz-range-track { height: 10px; border-radius: 5px; background: #D5DEEE; }
 #lt-barra::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--naranja); }
 #lt-barra::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; }
-.panel .fila.final b { color: #9B6BDF; }
-.panel .fila.nula b { color: #E8C547; }
+/* muestras de color de cada fila: los mismos colores que escena.js y arbol.js usan en el árbol */
+.muestra {
+  display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.45em; border-radius: 50%;
+  vertical-align: 0.02em; box-shadow: inset 0 0 0 1px rgba(27, 36, 51, 0.35);
+}
+.m-eval { background: linear-gradient(90deg, #F28C38, #9AA3B2, #003CA3); }
+.m-quies { background: #1F9E89; }
+.m-tabla { background: #86888B; }
+.m-final { background: #9B6BDF; }
+.m-nula { background: #E8C547; }
+.m-poda { width: 0.8em; height: 3px; border-radius: 2px; vertical-align: 0.25em; background: #667085; box-shadow: none; }
 #cabecera .elegir { margin-top: 6px; display: flex; gap: 10px; justify-content: center; align-items: center;
-  font-family: "Public Sans", sans-serif; font-size: 15px; color: #9AA3B2; }
-#cabecera select { font: inherit; font-size: 15px; color: #1B2433; background: #FBFCFE; border: 0;
+  font-family: "Public Sans", sans-serif; font-size: 17px; color: #9AA3B2; }
+#cabecera select { font: inherit; font-size: 17px; cursor: pointer; color: #1B2433; background: #FBFCFE; border: 0;
   border-radius: 6px; padding: 4px 8px; pointer-events: auto; }
 .precision .nota { color: #667085; font-size: 0.9em; }
 /* marcas del comienzo de cada iteración sobre la línea de tiempo (la segunda vista, en naranja) */
 #lt-pista { flex: 1; position: relative; }
-#lt-marcas { position: absolute; left: 13px; right: 13px; top: 0; height: 7px; pointer-events: none; }
-#lt-marcas .marca { position: absolute; top: 0; width: 2px; height: 7px; margin-left: -1px; background: var(--azul); }
+#lt-pista { padding-top: 14px; }
+#lt-marcas { position: absolute; left: 13px; right: 13px; top: 0; bottom: 0; pointer-events: none; }
+#lt-marcas .marca { position: absolute; top: 12px; width: 3px; height: 10px; margin-left: -1.5px; border-radius: 1px; background: var(--azul); }
 #lt-marcas .marca.b { background: var(--naranja); }
+#lt-marcas .marca span {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  font-size: 11px; font-weight: 700; line-height: 1; color: var(--azul); width: auto;
+}
+/* en la comparada, las marcas de la segunda vista van debajo de la barra, para no pisarse */
+body.comparando #lt-pista { padding-bottom: 14px; }
+#lt-marcas .marca.b { top: 34px; }
+#lt-marcas .marca.b span { bottom: auto; top: 12px; color: #B85A0C; }
 /* filtro de profundidad */
-#lt-plies { flex: none; display: flex; align-items: center; gap: 8px; font-size: 15px; color: #1B2433; }
-#lt-plies input { width: 110px; accent-color: var(--azul); }
-#lt-plies b { width: 46px; color: var(--azul); font-variant-numeric: tabular-nums; }
+#lt-plies { flex: none; display: flex; align-items: center; gap: 8px; font-size: 16px; color: #1B2433; cursor: pointer; }
+#lt-plies input { width: 140px; accent-color: var(--azul); cursor: pointer; }
+#lt-plies b { width: 52px; color: var(--azul); font-variant-numeric: tabular-nums; }
+
+/* en pantallas bajas (portátil) el tablero de la comparada se encoge para tapar menos árbol */
+@media (max-height: 820px) {
+  body.comparando .tablero { width: 176px; padding: 5px; }
+  body.comparando .tablero .casilla { font-size: 17px; }
+}

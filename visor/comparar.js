@@ -63,7 +63,7 @@
       const derecha = modo === 'comparar' && vista === vistas.b;
       v.elementos[1].classList.toggle('der', derecha);
       v.elementos[2].classList.toggle('der', derecha);
-      v.escena.ajustar(modo === 'comparar' && !derecha ? 340 : 0, derecha ? 340 : 0);
+      v.escena.ajustar(modo === 'comparar' && !derecha ? 350 : 0, derecha ? 350 : 0);
       v.vista = vista;
     }
 
@@ -83,13 +83,22 @@
       // marcas del comienzo de cada iteración, en tiempo de reproducción
       marcas = [];
       marcasEl.innerHTML = '';
+      // cada marca lleva el número de su profundidad, salvo si pisaría el de la marca anterior
       activas.forEach((v, j) => {
+        let ultimaConNumero = -Infinity;
         for (const it of v.grab.meta.iteraciones) {
           const tr = v.grab.nodos.t[it.primero] * DUR / finReal;
           marcas.push(tr);
           const d = document.createElement('div');
           d.className = 'marca' + (j === 1 ? ' b' : '');
           d.style.left = (100 * tr / DUR) + '%';
+          d.title = 'Empieza la profundidad ' + it.profundidad;
+          if (tr - ultimaConNumero > 0.025 * DUR) {
+            const n = document.createElement('span');
+            n.textContent = it.profundidad;
+            d.appendChild(n);
+            ultimaConNumero = tr;
+          }
           marcasEl.appendChild(d);
         }
       });
@@ -120,15 +129,15 @@
 
     // ---- línea de tiempo: ▶/❚❚ y un deslizador para todo el recorrido
     const barra = document.getElementById('linea-tiempo');
-    barra.innerHTML = '<button type="button" id="lt-boton"></button>' +
+    barra.innerHTML = '<button type="button" id="lt-boton" title="Reproducir o pausar (Espacio)" aria-label="Reproducir o pausar"></button>' +
       '<div id="lt-pista"><input type="range" id="lt-barra" min="0" max="1000" step="1" value="0"><div id="lt-marcas"></div></div>' +
       '<span id="lt-tiempo"></span>' +
-      '<label id="lt-plies">Hasta el ply <input type="range" id="lt-ply" min="1" step="1"><b></b></label>';
+      '<label id="lt-plies" title="Oculta los nodos más profundos">Ver hasta la jugada <input type="range" id="lt-ply" min="1" step="1"><b></b></label>';
     const boton = barra.querySelector('button'), deslizador = barra.querySelector('#lt-barra'), etiqueta = barra.querySelector('#lt-tiempo');
     const marcasEl = barra.querySelector('#lt-marcas'), filtro = barra.querySelector('#lt-ply'), filtroEl = barra.querySelector('#lt-plies b');
     function filtrar() {
       const n = Number(filtro.value);
-      filtroEl.textContent = n >= plyMax ? 'todos' : n;
+      filtroEl.textContent = n >= plyMax ? 'todas' : n;
       activas.forEach(v => v.escena.filtrar(n >= plyMax ? 255 : n));
     }
     filtro.addEventListener('input', filtrar);

@@ -13,6 +13,9 @@ violeta sale a 0).
 
 ## Cómo abrirlo
 
+Las fuentes (Public Sans y Roboto Slab, licencia OFL) van en `visor/fuentes`, para que se vea igual
+en un ordenador que no las tenga instaladas.
+
 Doble clic en `Demo ajedrez.html` (en la carpeta padre, `02-Jornada_Bienvenida`).
 Redirige al visor (`visor/index.html?vista=curso`).
 
@@ -21,9 +24,13 @@ en ese fichero y pégalo en Chrome o Firefox.
 
 ## Controles
 
-Barra inferior: botón ▶/❚❚, un deslizador de tiempo con una marca al comienzo de cada iteración
-y, a su derecha, «Hasta el ply», que oculta los nodos más profundos. Arranca en pausa, con la vista
-del curso y la cámara libre (arrastrar para girar, rueda para acercar). Cambiar de vista vuelve al
+Barra inferior: botón ▶/❚❚, un deslizador de tiempo con una marca numerada al comienzo de cada
+iteración (en la comparada, las de la vista izquierda van encima de la barra, en azul, y las de la
+derecha debajo, en naranja, como el borde de su panel) y, a su derecha, «Ver hasta la jugada», que
+oculta los nodos más profundos. Debajo, dos líneas de teclas: arriba la reproducción y abajo cómo
+explorar el árbol. Cada fila del panel lleva el color con que el árbol pinta esos nodos.
+
+Arranca en pausa, con la vista del curso y la cámara libre (arrastrar para girar, rueda para acercar). Cambiar de vista vuelve al
 principio, en pausa. La línea «Sin podas habría mirado…» solo aparece al final.
 
 En las vistas sueltas el reloj de cada grabación ocupa toda la reproducción; en la comparada las
