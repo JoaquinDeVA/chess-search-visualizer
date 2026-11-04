@@ -36,12 +36,12 @@ def test_precision_de_ficha():
 
 def test_escribir_js_se_puede_leer(tmp_path):
     ruta = tmp_path / "x.js"
-    escribir_js({"meta": {"nombre": "nuevo"}, "nodos": {"t": [0.123456]}}, ruta)
+    escribir_js({"meta": {"nombre": "python"}, "nodos": {"t": [0.123456]}}, ruta)
     lineas = ruta.read_text(encoding="utf-8").splitlines()
     assert lineas[0] == "window.GRABACIONES = window.GRABACIONES || {};"
     cuerpo = lineas[1].split("=", 1)[1].strip().rstrip(";")
     datos = json.loads(cuerpo)
-    assert datos["meta"]["nombre"] == "nuevo"
+    assert datos["meta"]["nombre"] == "python"
     assert datos["nodos"]["t"] == [0.1235]
 
 

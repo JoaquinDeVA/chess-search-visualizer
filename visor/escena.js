@@ -2,13 +2,19 @@
 (function () {
   'use strict';
 
-  const COLOR_QUIESCENCIA = [0x1F / 255, 0x9E / 255, 0x89 / 255];
-  const COLOR_BLANCO = [1, 1, 1];
-  const FONDO = [0x0D / 255, 0x11 / 255, 0x17 / 255];
-  const COLOR_TABLA = COLOR_BLANCO.map((b, i) => 0.5 * b + 0.5 * FONDO[i]);   // blanco al 50 % sobre el fondo
-  const COLOR_FINAL = [0x9B / 255, 0x6B / 255, 0xDF / 255];   // violeta: posiciones que ya cubren las tablas de finales
-  const COLOR_NULA = [0xE8 / 255, 0xC5 / 255, 0x47 / 255];   // amarillo: el motor pasa el turno (null move)
-  const COLOR_ARISTA = [0x3A / 255, 0x44 / 255, 0x58 / 255];
+  // Colores de los tipos de nodo; los mismos que las muestras de estilo.css (leyenda del panel y la ayuda).
+  // La evaluación (Arbol.colorEval) usa el eje azul-naranja; estos se distinguen de ella por tono,
+  // brillo o tamaño también con daltonismo.
+  const rgb = h => [h >> 16 & 255, h >> 8 & 255, h & 255].map(x => x / 255);
+  const COLOR_QUIESCENCIA = rgb(0x3FCBAA);   // verde agua: capturas revisadas a fondo (y esferas más pequeñas)
+  const COLOR_BLANCO = rgb(0xFFFFFF);        // fin de partida (y esferas más grandes)
+  const FONDO = rgb(0x0D1117);
+  const COLOR_TABLA = rgb(0x46506A);         // apagado: ya vista por otro camino, no se vuelve a mirar
+  const COLOR_FINAL = rgb(0xE27BD9);         // magenta: posiciones que ya cubren las tablas de finales
+  const COLOR_NULA = rgb(0xF5D547);          // amarillo: el motor pasa el turno (null move)
+  const COLOR_ARISTA = rgb(0x2A3242);       // oscuras: el color de los nodos manda sobre las ramas
+  const COLOR_PODA = 0x7A8499;
+  const COLOR_LINEA = 0xFFFFFF;              // línea elegida: blanca, lo más brillante de la escena
   const APAGADO = 0.85;            // fuera del subárbol enfocado, el color se acerca al fondo
   const DURACION_FUNDIDO = 0.4;
   const DURACION_VUELO = 0.8;
@@ -77,14 +83,15 @@
 
     // nodos altos: una sola malla instanciada de esferas de poca resolución
     const matNodos = new THREE.MeshLambertMaterial({ transparent: true });
-    const nodos = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), matNodos, capEsferas);
+    const nodos = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), matNodos, capEsferas);
     nodos.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capEsferas * 3), 3);
     nodos.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     nodos.frustumCulled = false;
     nodos.count = 0;
     scene.add(nodos);
 
-    // nodos profundos: puntos redondos, de al menos 1,5 píxeles para que no desaparezcan de lejos
+    // nodos profundos: puntos redondos, de al menos 2,5 píxeles para que no desaparezcan de lejos
+    // (en el proyector, uno de 1,5 píxeles se emborrona con el fondo y su color no se distingue)
     const geoPuntos = new THREE.BufferGeometry();
     geoPuntos.setAttribute('position', new THREE.BufferAttribute(new Float32Array(capacidad * 3), 3));
     geoPuntos.setAttribute('color', new THREE.BufferAttribute(new Float32Array(capacidad * 3), 3));
@@ -92,7 +99,7 @@
       alphaTest: 0.5, transparent: true });
     matPuntos.onBeforeCompile = s => {
       s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>',
-        'gl_PointSize = max(gl_PointSize, 1.5);\n#include <logdepthbuf_vertex>');
+        'gl_PointSize = max(gl_PointSize, 2.5);\n#include <logdepthbuf_vertex>');
     };
     const puntos = new THREE.Points(geoPuntos, matPuntos);
     puntos.frustumCulled = false;
@@ -110,12 +117,12 @@
     // podas: un segmento corto hacia fuera en cada nodo con ramas descartadas
     const geoPodas = new THREE.BufferGeometry();
     geoPodas.setAttribute('position', new THREE.BufferAttribute(new Float32Array(capacidad * 6), 3));
-    const matPodas = new THREE.LineBasicMaterial({ color: 0x667085, transparent: true, opacity: 0.4 });
+    const matPodas = new THREE.LineBasicMaterial({ color: COLOR_PODA, transparent: true, opacity: 0.45 });
     const podas = new THREE.LineSegments(geoPodas, matPodas);
     podas.frustumCulled = false;
     scene.add(podas);
 
-    // línea elegida: tubo azul con un halo más ancho (sin luces)
+    // línea elegida: tubo blanco con un halo más ancho (sin luces)
     const lineaGrupo = new THREE.Group();
     lineaGrupo.visible = false;
     scene.add(lineaGrupo);
@@ -234,9 +241,9 @@
       if (pts.length < 2) return;
       const curva = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
       const nucleo = new THREE.Mesh(new THREE.TubeGeometry(curva, 12 * pts.length, 0.3, 8, false),
-        new THREE.MeshBasicMaterial({ color: 0x4F8BFF }));
+        new THREE.MeshBasicMaterial({ color: COLOR_LINEA }));
       const halo = new THREE.Mesh(new THREE.TubeGeometry(curva, 12 * pts.length, 0.8, 8, false),
-        new THREE.MeshBasicMaterial({ color: 0x4F8BFF, transparent: true, opacity: 0.25, depthWrite: false }));
+        new THREE.MeshBasicMaterial({ color: COLOR_LINEA, transparent: true, opacity: 0.18, depthWrite: false }));
       lineaGrupo.add(halo, nucleo);
       info.finLinea = pts[pts.length - 1].clone();
     })();
@@ -305,7 +312,7 @@
       matNodos.opacity = fundido;
       matPuntos.opacity = fundido;
       matAristas.opacity = 0.5 * fundido;
-      matPodas.opacity = 0.4 * fundido;
+      matPodas.opacity = 0.45 * fundido;
       const transp = fundido < 1;
       if (matNodos.transparent !== transp) { matNodos.transparent = transp; matNodos.needsUpdate = true; }
     }

@@ -176,9 +176,12 @@
   }
 
   const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255].map(x => x / 255);
-  const AZUL = hex(0x003CA3), GRIS = hex(0x9AA3B2), NARANJA = hex(0xF28C38), SIN_EVAL = hex(0x667085);
+  // Paleta divergente para fondo oscuro, legible con daltonismo (eje azul-naranja) y con los dos
+  // extremos igual de visibles: el azul de marca #003CA3 apenas se veía sobre el negro.
+  const AZUL = hex(0x4D97FF), GRIS = hex(0x8A93A4), NARANJA = hex(0xF28C38), SIN_EVAL = hex(0x566074);
 
-  // Naranja (0) -> gris (0.5) -> azul (1), lineal por tramos.
+  // Valor para el bando que busca (las blancas): naranja (0, mejor para negras) -> gris (0.5) ->
+  // azul (1, mejor para blancas), lineal por tramos. Sin evaluación: gris pizarra (posición abierta).
   function colorEval(v) {
     if (!conEval(v)) return SIN_EVAL.slice();
     v = Math.min(1, Math.max(0, v));

@@ -13,23 +13,53 @@
 </div>
 <div id="cabecera"></div>
 <div id="linea-tiempo"></div>
-<div id="ayuda">
-  <div><span><kbd>Espacio</kbd>pausa / sigue</span>
-    <span><kbd>R</kbd>desde el principio</span>
-    <span><kbd>←</kbd><kbd>→</kbd>±1 s</span>
-    <span><kbd>Mayús</kbd>+<kbd>←</kbd><kbd>→</kbd>iteración</span>
-    <span><kbd>1</kbd>curso <kbd>2</kbd>nuevo <kbd>3</kbd>Rust <kbd>4</kbd>Rust de hoy <kbd>5</kbd>comparar</span></div>
-  <div><span>clic: enfocar un nodo <kbd>Esc</kbd>vuelve</span>
-    <span><kbd>↓</kbd><kbd>↑</kbd>seguir la línea elegida</span>
-    <span><kbd>C</kbd>cámara automática</span>
-    <span><kbd>L</kbd>línea</span>
-    <span><kbd>F</kbd>pantalla completa</span></div>
+<!-- ayuda: se abre con el botón «? Ayuda» de la barra o con la tecla H; cerrada por defecto -->
+<div id="ayuda" hidden>
+  <div class="ayuda-cabeza"><h2>Ayuda</h2><span>Se cierra con <kbd>H</kbd> o <kbd>Esc</kbd></span></div>
+  <div class="ayuda-grupos">
+    <section><h3>Reproducción</h3>
+      <dl>
+        <dt><kbd>Espacio</kbd></dt><dd>pausa / sigue</dd>
+        <dt><kbd>R</kbd></dt><dd>desde el principio</dd>
+        <dt><kbd>←</kbd><kbd>→</kbd></dt><dd>un segundo atrás / adelante</dd>
+        <dt><kbd>Mayús</kbd>+<kbd>←</kbd><kbd>→</kbd></dt><dd>salta de marca en marca de la barra (en cada una empieza a mirar una jugada más allá)</dd>
+      </dl>
+    </section>
+    <section><h3>Vistas</h3>
+      <dl id="ayuda-vistas"></dl>
+      <dl><dt><kbd>F</kbd></dt><dd>pantalla completa</dd></dl>
+    </section>
+    <section><h3>Explorar el árbol</h3>
+      <dl>
+        <dt>arrastrar</dt><dd>girar</dd>
+        <dt>rueda</dt><dd>acercar o alejar</dd>
+        <dt>clic en un nodo</dt><dd>acercarse a sus ramas</dd>
+        <dt><kbd>Esc</kbd></dt><dd>volver a todo el árbol</dd>
+        <dt><kbd>↓</kbd><kbd>↑</kbd></dt><dd>recorrer la jugada elegida</dd>
+        <dt><kbd>C</kbd></dt><dd>cámara automática</dd>
+        <dt><kbd>L</kbd></dt><dd>mostrar u ocultar la jugada elegida</dd>
+      </dl>
+    </section>
+    <section><h3>Colores del árbol</h3>
+      <dl class="leyenda">
+        <dt><i class="muestra m-eval"></i></dt><dd>cómo ve la posición: <b class="t-negras">mejor para negras</b>, gris si está igualada, <b class="t-blancas">mejor para blancas</b></dd>
+        <dt><i class="muestra m-abierta"></i></dt><dd>posición que abre para mirar más allá</dd>
+        <dt><i class="muestra m-quies"></i></dt><dd>capturas revisadas a fondo</dd>
+        <dt><i class="muestra m-tabla"></i></dt><dd>ya vista por otro camino</dd>
+        <dt><i class="muestra m-nula"></i></dt><dd>prueba de pasar el turno</dd>
+        <dt><i class="muestra m-final"></i></dt><dd>final resuelto con una base de datos</dd>
+        <dt><i class="muestra m-fin"></i></dt><dd>fin de partida (mate o tablas)</dd>
+        <dt><i class="muestra m-poda"></i></dt><dd>jugadas descartadas</dd>
+        <dt><i class="muestra m-linea"></i></dt><dd>la jugada elegida y lo que espera después</dd>
+      </dl>
+    </section>
+  </div>
 </div>
 <div id="aviso-grabaciones">No encuentro las grabaciones: ejecuta grabar/grabar.py (ver README)</div>
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
-<script src="../datos/nuevo.js"></script>
+<script src="../datos/python.js"></script>
 <script src="../datos/curso.js"></script>
 <script src="../datos/rust.js"></script>
 <script src="../datos/ampliado.js"></script>

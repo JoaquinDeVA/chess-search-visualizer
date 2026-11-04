@@ -5,56 +5,66 @@
 @font-face { font-family: "Roboto Slab"; src: local("Roboto Slab"), url("fuentes/RobotoSlab-Regular.otf"); font-weight: 400; }
 @font-face { font-family: "Roboto Slab"; src: local("Roboto Slab Bold"), url("fuentes/RobotoSlab-Bold.otf"); font-weight: 700; }
 
-/* Visor de la demo: escena a pantalla completa y paneles sobre ella */
+/* Visor de la demo: escena a pantalla completa y tarjetas oscuras sobre ella (en el proyector, las
+   tarjetas blancas deslumbran y quitan protagonismo al árbol).
+   Colores del árbol: los mismos que escena.js y arbol.js; si se cambian, cambiarlos en los tres sitios. */
 :root {
-  --azul: #003CA3; --naranja: #F28C38; --tinta: #1B2433; --fondo: #0D1117;
-  --panel: #FBFCFE; --gris: #667085; --azul-claro: #EEF3FB;
+  --fondo: #0D1117;
+  --tarjeta: rgba(22, 28, 38, 0.88); --borde: #2C3545;
+  --texto: #E8ECF2; --texto-2: #A9B2C1; --texto-3: #7D8799;
+  --control: #E8ECF2; --pista: #3A4458;
+  /* evaluación: naranja = mejor para negras, gris = igualada, azul = mejor para blancas */
+  --eval-negras: #F28C38; --eval-medio: #8A93A4; --eval-blancas: #4D97FF;
+  --abierta: #566074; --quies: #3FCBAA; --tabla: #46506A; --final: #E27BD9; --nula: #F5D547;
+  --fin: #FFFFFF; --poda: #7A8499; --linea: #FFFFFF;
+  /* las dos vistas de la comparada: izquierda azul, derecha naranja */
+  --vista-a: #4D97FF; --vista-b: #F28C38;
+  --radio: 12px; --radio-control: 8px;
+  --sombra: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
 * { box-sizing: border-box; }
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: var(--fondo);
-  font-family: "Public Sans", sans-serif; color: var(--tinta);
+  font-family: "Public Sans", sans-serif; color: var(--texto);
 }
 #vistas { position: fixed; inset: 0; display: flex; }
 .vista { position: relative; flex: 1; min-width: 0; height: 100%; }
 .vista canvas { display: block; }
 #vista-b { display: none; }
 
-.panel {
-  width: 440px; padding: 20px 22px 18px;
-  background: rgba(251, 252, 254, 0.92); border-radius: 12px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); pointer-events: none;
+/* tarjetas: panel de cifras, precisión, tablero, barra y ayuda comparten forma */
+.panel, .precision, .tablero, #linea-tiempo, #ayuda {
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio);
+  box-shadow: var(--sombra); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
+
+.panel { width: 440px; padding: 18px 22px 16px; pointer-events: none; }
 .panel h1 {
-  font-family: "Roboto Slab", serif; font-size: 26px; line-height: 1.2;
-  margin: 0 0 12px; color: var(--azul); font-weight: 700;
+  font-family: "Roboto Slab", serif; font-size: 28px; line-height: 1.2;
+  margin: 0 0 10px; color: #fff; font-weight: 700;
 }
 .panel .fila {
-  display: flex; justify-content: space-between; align-items: baseline;
-  padding: 5px 0; font-size: 18px; border-bottom: 1px solid #E1E8F4;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 5px 0; font-size: 18px; border-bottom: 1px solid var(--borde);
 }
-.panel .fila span:first-child { color: var(--gris); }
-.panel .fila b { font-variant-numeric: tabular-nums; font-weight: 700; }
-.panel .reloj { height: 8px; margin: 6px 0 4px; background: var(--azul-claro); border-radius: 4px; overflow: hidden; }
-.panel .reloj div { height: 100%; width: 0; background: var(--naranja); }
-.panel .pie { margin-top: 12px; font-size: 16px; color: var(--gris); }
-.panel .pie b { color: var(--tinta); }
-.panel .juega { margin-top: 6px; font-size: 30px; font-weight: 700; color: var(--azul); min-height: 32px; }
-.panel .aviso { color: #B85A0C; font-weight: 600; font-size: 0.85em; }
+.panel .fila span:first-child { color: var(--texto-2); }
+.panel .fila b { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.panel .reloj { height: 6px; margin: 4px 0 6px; background: var(--pista); border-radius: 3px; overflow: hidden; }
+.panel .reloj div { height: 100%; width: 0; background: var(--control); border-radius: 3px; }
+.panel .pie { margin-top: 10px; font-size: 16px; color: var(--texto-2); }
+.panel .pie b { color: var(--texto); }
+.panel .juega { margin-top: 8px; font-size: 30px; font-weight: 700; color: #fff; min-height: 32px; }
+.panel .aviso { color: var(--texto-3); font-weight: 600; font-size: 0.85em; }
 
-.tablero {
-  position: absolute; right: 20px; bottom: 134px; width: 264px; padding: 8px;
-  background: rgba(251, 252, 254, 0.92); border-radius: 12px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); pointer-events: none;
-}
+.tablero { position: absolute; right: 20px; bottom: 100px; width: 264px; padding: 8px; pointer-events: none; }
 .tablero .rejilla { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 4px; overflow: hidden; }
 .tablero .casilla {
   aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
-  font-size: 26px; line-height: 1; color: var(--tinta);
+  font-size: 26px; line-height: 1; color: #1B2433;
 }
 .tablero .clara { background: #EEF3FB; }
 .tablero .oscura { background: #9FB6E0; }
-.tablero .marca { box-shadow: inset 0 0 0 3px var(--naranja); }
+.tablero .marca { box-shadow: inset 0 0 0 3px #F28C38; }
 .tablero .pieza-b { color: #fff; text-shadow: 0 0 2px #1B2433, 0 0 2px #1B2433, 0 0 1px #1B2433; }
 
 #aviso-grabaciones {
@@ -64,97 +74,148 @@ html, body {
 
 /* columna izquierda de cada vista: panel y, en la comparada, precisión */
 .izq { position: absolute; top: 20px; left: 20px; width: 440px; pointer-events: none; }
-.precision {
-  display: none; margin-top: 10px; padding: 12px 20px; font-size: 16px; line-height: 1.6;
-  background: rgba(251, 252, 254, 0.92); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-}
-.precision b { font-variant-numeric: tabular-nums; color: var(--azul); }
+.precision { display: none; margin-top: 10px; padding: 10px 16px; font-size: 15px; line-height: 1.6; color: var(--texto-2); }
+.precision b { font-variant-numeric: tabular-nums; color: var(--texto); }
+.precision .nota { color: var(--texto-3); font-size: 0.9em; }
 body.comparando .precision { display: block; }
-body.comparando .izq { top: 116px; }
+body.comparando .izq { top: 112px; }
+
+/* cabecera de la comparada: título y selectores */
 #cabecera {
-  display: none; position: fixed; top: 12px; left: 0; right: 0; text-align: center; pointer-events: none;
-  font-family: "Roboto Slab", serif; font-weight: 700; font-size: 40px; color: #fff; z-index: 5;
+  display: none; position: fixed; top: 14px; left: 0; right: 0; text-align: center; pointer-events: none;
+  font-family: "Roboto Slab", serif; font-weight: 700; font-size: 40px; line-height: 1.15; color: #fff; z-index: 5;
 }
+#cabecera .elegir { margin-top: 8px; display: flex; gap: 10px; justify-content: center; align-items: center;
+  font-family: "Public Sans", sans-serif; font-weight: 400; font-size: 17px; color: var(--texto-2); }
+#cabecera select { font: 600 17px "Public Sans", sans-serif; cursor: pointer; color: var(--texto); background: var(--tarjeta);
+  border: 1px solid var(--borde); border-radius: var(--radio-control); padding: 5px 10px; pointer-events: auto; }
+#cabecera select:first-of-type { border-bottom: 3px solid var(--vista-a); }
+#cabecera select:last-of-type { border-bottom: 3px solid var(--vista-b); }
 body.comparando #cabecera { display: block; }
 body.comparando #vista-b { display: block; }
-body.comparando #vista-a { border-right: 2px solid #1B2433; }
-body.comparando .panel { border-top: 6px solid var(--azul); }
-body.comparando .der .panel { border-top-color: var(--naranja); }
-#ayuda {
-  position: fixed; left: 0; right: 0; bottom: 8px; text-align: center; pointer-events: none;
-  font-size: 14px; line-height: 22px; color: #9AA3B2; z-index: 5; padding: 0 16px;
-}
-/* dos líneas: arriba, la reproducción; abajo, explorar el árbol */
-#ayuda span { white-space: nowrap; margin: 0 9px; }
-#ayuda kbd {
-  display: inline-block; min-width: 1.6em; padding: 0 5px; margin-right: 4px; border-radius: 4px;
-  font: 600 13px/1.5 "Public Sans", sans-serif; color: #E6EAF0; background: #262E3D; border: 1px solid #3A4458;
-}
+body.comparando #vista-a { border-right: 1px solid var(--borde); }
+body.comparando .panel { border-top: 5px solid var(--vista-a); }
+body.comparando .der .panel { border-top-color: var(--vista-b); }
 body.comparando .izq, body.comparando .panel { width: 330px; }
-body.comparando .panel { padding: 14px 16px 12px; }
-body.comparando .panel h1 { font-size: 19px; margin-bottom: 8px; }
-body.comparando .panel .fila { font-size: 15px; padding: 4px 0; }
-body.comparando .panel .juega { font-size: 21px; }
-body.comparando .precision { padding: 10px 16px; font-size: 14px; }
+body.comparando .panel { padding: 12px 16px 12px; }
+body.comparando .panel h1 { font-size: 21px; margin-bottom: 6px; }
+body.comparando .panel .fila { font-size: 15px; padding: 3px 0; }
+body.comparando .panel .pie { font-size: 14px; margin-top: 8px; }
+body.comparando .panel .juega { font-size: 21px; min-height: 0; }
 body.comparando .tablero { width: 208px; padding: 6px; }
 body.comparando .tablero .casilla { font-size: 20px; }
-
-/* en la vista comparada, el panel del modelo nuevo va en la esquina exterior derecha */
+/* en la vista comparada, la segunda grabación va en la esquina exterior derecha */
 .izq.der { left: auto; right: 20px; }
 .tablero.der { right: auto; left: 20px; }
+
+/* ---- barra inferior: ▶/❚❚, tiempo con marcas, «Ver hasta la jugada» y ayuda */
 #linea-tiempo {
-  position: fixed; left: 50%; bottom: 58px; transform: translateX(-50%); width: min(1000px, 94vw);
-  display: flex; align-items: center; gap: 16px; padding: 8px 18px; z-index: 6;
-  background: rgba(251, 252, 254, 0.94); border-radius: 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(1180px, calc(100vw - 32px));
+  display: flex; align-items: center; gap: 16px; padding: 8px 12px 8px 10px; z-index: 6; color: var(--texto);
 }
 #linea-tiempo button {
-  flex: none; width: 52px; height: 44px; border: 0; border-radius: 8px; cursor: pointer;
-  background: var(--azul); color: #fff; font-size: 20px; line-height: 1;
+  flex: none; height: 44px; border: 1px solid transparent; border-radius: var(--radio-control); cursor: pointer;
+  font: 700 17px/1 "Public Sans", sans-serif;
 }
-#linea-tiempo span { flex: none; width: 70px; text-align: right; font-size: 18px; font-weight: 700; color: var(--azul); font-variant-numeric: tabular-nums; }
+#lt-boton { width: 52px; background: var(--control); color: var(--fondo); font-size: 20px; }
+#lt-ayuda { padding: 0 14px; background: transparent; color: var(--texto); border-color: var(--pista); display: flex; align-items: center; gap: 8px; }
+#lt-ayuda:hover, #lt-ayuda[aria-expanded="true"] { background: var(--pista); }
+#lt-ayuda .signo {
+  width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--control); color: var(--fondo); font-size: 15px;
+}
+#linea-tiempo button:focus-visible, #cabecera select:focus-visible { outline: 3px solid var(--eval-blancas); outline-offset: 2px; }
+#lt-tiempo { flex: none; width: 66px; text-align: right; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #lt-barra { width: 100%; display: block; height: 28px; margin: 0; cursor: pointer; -webkit-appearance: none; appearance: none; background: transparent; --p: 0%; }
-#lt-barra::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--naranja) var(--p), #D5DEEE var(--p)); }
-#lt-barra::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
-#lt-barra::-moz-range-track { height: 10px; border-radius: 5px; background: #D5DEEE; }
-#lt-barra::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--naranja); }
-#lt-barra::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--azul); border: 3px solid #fff; }
-/* muestras de color de cada fila: los mismos colores que escena.js y arbol.js usan en el árbol */
-.muestra {
-  display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.45em; border-radius: 50%;
-  vertical-align: 0.02em; box-shadow: inset 0 0 0 1px rgba(27, 36, 51, 0.35);
-}
-.m-eval { background: linear-gradient(90deg, #F28C38, #9AA3B2, #003CA3); }
-.m-quies { background: #1F9E89; }
-.m-tabla { background: #86888B; }
-.m-final { background: #9B6BDF; }
-.m-nula { background: #E8C547; }
-.m-poda { width: 0.8em; height: 3px; border-radius: 2px; vertical-align: 0.25em; background: #667085; box-shadow: none; }
-#cabecera .elegir { margin-top: 6px; display: flex; gap: 10px; justify-content: center; align-items: center;
-  font-family: "Public Sans", sans-serif; font-size: 17px; color: #9AA3B2; }
-#cabecera select { font: inherit; font-size: 17px; cursor: pointer; color: #1B2433; background: #FBFCFE; border: 0;
-  border-radius: 6px; padding: 4px 8px; pointer-events: auto; }
-.precision .nota { color: #667085; font-size: 0.9em; }
-/* marcas del comienzo de cada iteración sobre la línea de tiempo (la segunda vista, en naranja) */
-#lt-pista { flex: 1; position: relative; }
-#lt-pista { padding-top: 14px; }
-#lt-marcas { position: absolute; left: 13px; right: 13px; top: 0; bottom: 0; pointer-events: none; }
-#lt-marcas .marca { position: absolute; top: 12px; width: 3px; height: 10px; margin-left: -1.5px; border-radius: 1px; background: var(--azul); }
-#lt-marcas .marca.b { background: var(--naranja); }
+#lt-barra::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--control) var(--p), var(--pista) var(--p)); }
+#lt-barra::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; border-radius: 50%; background: var(--control); border: 3px solid var(--fondo); box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+#lt-barra::-moz-range-track { height: 8px; border-radius: 4px; background: var(--pista); }
+#lt-barra::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--control); }
+#lt-barra::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--control); border: 3px solid var(--fondo); }
+/* marcas del comienzo de cada iteración sobre la barra, con el número de jugadas que mira */
+#lt-pista { flex: 1; position: relative; padding-top: 18px; }
+#lt-marcas { position: absolute; left: 12px; right: 12px; top: 0; bottom: 0; pointer-events: none; }
+#lt-marcas .marca { position: absolute; top: 16px; width: 3px; height: 12px; margin-left: -1.5px; border-radius: 2px; background: var(--texto-2); }
 #lt-marcas .marca span {
-  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-  font-size: 11px; font-weight: 700; line-height: 1; color: var(--azul); width: auto;
+  position: absolute; bottom: 13px; left: 50%; transform: translateX(-50%);
+  font-size: 14px; font-weight: 700; line-height: 1; color: var(--texto-2);
 }
-/* en la comparada, las marcas de la segunda vista van debajo de la barra, para no pisarse */
-body.comparando #lt-pista { padding-bottom: 14px; }
-#lt-marcas .marca.b { top: 34px; }
-#lt-marcas .marca.b span { bottom: auto; top: 12px; color: #B85A0C; }
+/* en la comparada, las de la izquierda van encima de la barra (azul) y las de la derecha debajo (naranja) */
+body.comparando #lt-pista { padding-bottom: 18px; }
+body.comparando #lt-marcas .marca { background: var(--vista-a); }
+body.comparando #lt-marcas .marca span { color: var(--vista-a); }
+body.comparando #lt-marcas .marca.b { top: 36px; background: var(--vista-b); }
+body.comparando #lt-marcas .marca.b span { bottom: auto; top: 15px; color: var(--vista-b); }
 /* filtro de profundidad */
-#lt-plies { flex: none; display: flex; align-items: center; gap: 8px; font-size: 16px; color: #1B2433; cursor: pointer; }
-#lt-plies input { width: 140px; accent-color: var(--azul); cursor: pointer; }
-#lt-plies b { width: 52px; color: var(--azul); font-variant-numeric: tabular-nums; }
+#lt-plies { flex: none; display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--texto-2); cursor: pointer; }
+#lt-plies input { width: 130px; accent-color: var(--control); cursor: pointer; }
+#lt-plies b { width: 48px; color: var(--texto); font-variant-numeric: tabular-nums; }
 
-/* en pantallas bajas (portátil) el tablero de la comparada se encoge para tapar menos árbol */
+/* ---- ayuda: tarjeta encima de la barra, en cuatro grupos */
+#ayuda {
+  position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 7;
+  width: min(1180px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow: auto;
+  padding: 18px 24px 20px; font-size: 16px; line-height: 1.35; color: var(--texto-2);
+}
+#ayuda[hidden] { display: none; }
+.ayuda-cabeza { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.ayuda-cabeza h2 { margin: 0; font: 700 24px "Roboto Slab", serif; color: #fff; }
+.ayuda-cabeza span { font-size: 14px; color: var(--texto-3); }
+/* las vistas tienen textos cortos: su columna cede sitio a las demás */
+.ayuda-grupos { display: grid; grid-template-columns: 1.25fr 0.8fr 1.1fr 1.25fr; gap: 28px; }
+#ayuda h3 { margin: 0 0 8px; padding-bottom: 6px; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto); border-bottom: 1px solid var(--borde); }
+#ayuda dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; align-items: baseline; }
+#ayuda dl + dl { margin-top: 7px; }
+#ayuda dt { color: var(--texto); font-weight: 600; white-space: nowrap; }
+#ayuda dd { margin: 0; }
+#ayuda .leyenda dt { justify-self: center; }
+#ayuda .t-negras { color: var(--eval-negras); }
+#ayuda .t-blancas { color: var(--eval-blancas); }
+kbd {
+  display: inline-block; min-width: 1.7em; padding: 1px 6px; margin-right: 3px; border-radius: 6px; text-align: center;
+  font: 600 14px/1.4 "Public Sans", sans-serif; color: var(--texto); background: #262E3D;
+  border: 1px solid var(--pista); border-bottom-width: 2px;
+}
+.ayuda-cabeza kbd { font-size: 12px; }
+
+/* muestras de color de cada fila del panel y de la ayuda: hacen de leyenda del árbol */
+.muestra {
+  display: inline-block; width: 0.75em; height: 0.75em; margin-right: 0.45em; border-radius: 50%;
+  vertical-align: 0; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+.m-eval { width: 1.6em; border-radius: 0.4em; background: linear-gradient(90deg, var(--eval-negras), var(--eval-medio), var(--eval-blancas)); }
+.m-abierta { background: var(--abierta); }
+.m-quies { background: var(--quies); width: 0.55em; height: 0.55em; vertical-align: 0.08em; }   /* más pequeñas en el árbol */
+.m-tabla { background: var(--tabla); }
+.m-final { background: var(--final); }
+.m-nula { background: var(--nula); }
+.m-fin { background: var(--fin); width: 0.95em; height: 0.95em; vertical-align: -0.1em; }   /* más grandes en el árbol */
+.m-poda { width: 0.9em; height: 3px; border-radius: 2px; vertical-align: 0.25em; background: var(--poda); box-shadow: none; }
+.m-linea { width: 1.4em; height: 6px; border-radius: 3px; vertical-align: 0.18em; background: var(--linea); box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.35); }
+
+/* en pantallas bajas (portátil, 1366 × 768) todo se compacta para dejar sitio al árbol */
 @media (max-height: 820px) {
-  body.comparando .tablero { width: 176px; padding: 5px; }
-  body.comparando .tablero .casilla { font-size: 17px; }
+  .panel { width: 380px; padding: 14px 18px 12px; }
+  .izq { width: 380px; }
+  .panel h1 { font-size: 24px; }
+  .panel .fila { font-size: 16px; padding: 4px 0; }
+  .panel .juega { font-size: 26px; }
+  .tablero { width: 220px; bottom: 92px; }
+  .tablero .casilla { font-size: 22px; }
+  #cabecera { font-size: 30px; top: 10px; }
+  #cabecera .elegir { margin-top: 6px; font-size: 15px; }
+  #cabecera select { font-size: 15px; padding: 3px 8px; }
+  body.comparando .izq { top: 86px; }
+  body.comparando .izq, body.comparando .panel { width: 290px; }
+  body.comparando .panel { padding: 10px 14px; }
+  body.comparando .panel h1 { font-size: 19px; }
+  body.comparando .panel .fila { font-size: 14px; padding: 2px 0; }
+  body.comparando .panel .pie { font-size: 13px; margin-top: 6px; }
+  body.comparando .panel .juega { font-size: 19px; margin-top: 4px; }
+  body.comparando .precision { font-size: 13px; padding: 7px 14px; margin-top: 8px; }
+  body.comparando .tablero { width: 168px; padding: 5px; }
+  body.comparando .tablero .casilla { font-size: 16px; }
+  #linea-tiempo { bottom: 10px; gap: 12px; }
+  #ayuda { bottom: 84px; font-size: 15px; padding: 14px 20px 16px; }
+  .ayuda-grupos { gap: 20px; }
 }

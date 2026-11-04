@@ -18,8 +18,8 @@
     const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 17.4;   // 20 s reproducidos un 15 % más rápido
     const final = params.get('t') === 'final';
     // grabaciones en el orden de la historia; la comparación empieza con las dos últimas
-    const ORDEN = ['curso', 'nuevo', 'rust', 'ampliado'].filter(n => G[n]);
-    const vistaDe = { '1': 'curso', '2': 'nuevo', '3': 'rust', '4': 'ampliado', '5': 'comparar' };
+    const ORDEN = ['curso', 'python', 'rust', 'ampliado'].filter(n => G[n]);
+    const vistaDe = { '1': 'curso', '2': 'python', '3': 'rust', '4': 'ampliado', '5': 'comparar' };
     const par = ORDEN.slice(-2);
     let modo = params.get('vista') || 'curso';
     if (modo === 'comparar' ? ORDEN.length < 2 : !G[modo]) modo = ORDEN[0];
@@ -41,7 +41,7 @@
       const p = grab.meta.precision;
       if (p) {
         prec.innerHTML =
-          'Se parece a Stockfish: <b>' + dec(p.spearman, 2) + '</b><br>' +
+          'Parecido a Stockfish (de 0 a 1): <b>' + dec(p.spearman, 2) + '</b><br>' +
           'Acierta la mejor jugada: <b>' + Math.round(100 * p.acierto_jugada) + ' %</b><br>' +
           'Tarda por posición: <b>' + formatoMs(p.us_por_eval) + '</b>' +
           (p.tiempo_con_busqueda ? ' <span class="nota">(con la búsqueda)</span>' : '');
@@ -63,7 +63,9 @@
       const derecha = modo === 'comparar' && vista === vistas.b;
       v.elementos[1].classList.toggle('der', derecha);
       v.elementos[2].classList.toggle('der', derecha);
-      v.escena.ajustar(modo === 'comparar' && !derecha ? 350 : 0, derecha ? 350 : 0);
+      // en la comparada el panel tapa un lado: el encuadre usa el resto (ancho del panel + margen)
+      const tapado = modo === 'comparar' ? v.elementos[1].offsetWidth + 20 : 0;
+      v.escena.ajustar(derecha ? 0 : tapado, derecha ? tapado : 0);
       v.vista = vista;
     }
 
@@ -76,7 +78,7 @@
       activas.forEach((v, i) => colocar(v, i === 0 ? vistas.a : vistas.b));
       const presupuestos = activas.map(v => v.grab.meta.presupuesto_s);
       titulo.textContent = presupuestos[0] === presupuestos[1]
-        ? 'A los dos les daban ' + dec(presupuestos[0], 0) + ' s' : 'Comparación';
+        ? 'A los dos les daban ' + dec(presupuestos[0], 0) + ' s' : 'Comparar';
       selectores.forEach((s, i) => { s.value = par[i]; });
       // fin de la línea de tiempo real: el mayor de los que se ven
       finReal = Math.max(...activas.map(v => v.grab.meta.tiempo_real_s));
@@ -92,7 +94,7 @@
           const d = document.createElement('div');
           d.className = 'marca' + (j === 1 ? ' b' : '');
           d.style.left = (100 * tr / DUR) + '%';
-          d.title = 'Empieza la profundidad ' + it.profundidad;
+          d.title = v.grab.meta.etiqueta + ': empieza a mirar ' + it.profundidad + (it.profundidad === 1 ? ' jugada' : ' jugadas');
           if (tr - ultimaConNumero > 0.025 * DUR) {
             const n = document.createElement('span');
             n.textContent = it.profundidad;
@@ -132,7 +134,8 @@
     barra.innerHTML = '<button type="button" id="lt-boton" title="Reproducir o pausar (Espacio)" aria-label="Reproducir o pausar"></button>' +
       '<div id="lt-pista"><input type="range" id="lt-barra" min="0" max="1000" step="1" value="0"><div id="lt-marcas"></div></div>' +
       '<span id="lt-tiempo"></span>' +
-      '<label id="lt-plies" title="Oculta los nodos más profundos">Ver hasta la jugada <input type="range" id="lt-ply" min="1" step="1"><b></b></label>';
+      '<label id="lt-plies" title="Oculta los nodos más profundos">Ver hasta la jugada <input type="range" id="lt-ply" min="1" step="1"><b></b></label>' +
+      '<button type="button" id="lt-ayuda" title="Teclas y colores (H)" aria-controls="ayuda" aria-expanded="false"><span class="signo">?</span>Ayuda</button>';
     const boton = barra.querySelector('button'), deslizador = barra.querySelector('#lt-barra'), etiqueta = barra.querySelector('#lt-tiempo');
     const marcasEl = barra.querySelector('#lt-marcas'), filtro = barra.querySelector('#lt-ply'), filtroEl = barra.querySelector('#lt-plies b');
     function filtrar() {
@@ -153,6 +156,22 @@
     deslizador.addEventListener('input', () => { tRepro = deslizador.value / 1000 * DUR; if (tRepro >= DUR) pausa = true; });
     deslizador.addEventListener('change', () => deslizador.blur());
     aplicarModo();
+
+    // ---- ayuda: botón «? Ayuda» o tecla H; se cierra con H, Esc o un clic fuera
+    const ayuda = document.getElementById('ayuda'), botonAyuda = barra.querySelector('#lt-ayuda');
+    // las vistas de la ayuda salen de las grabaciones: el mismo nombre que en el panel y el selector
+    document.getElementById('ayuda-vistas').innerHTML = Object.keys(vistaDe)
+      .filter(k => vistaDe[k] === 'comparar' ? ORDEN.length >= 2 : G[vistaDe[k]])
+      .map(k => '<dt><kbd>' + k + '</kbd></dt><dd>' + (vistaDe[k] === 'comparar' ? 'Comparar (dos a la vez)' : G[vistaDe[k]].meta.etiqueta) + '</dd>')
+      .join('');
+    function verAyuda(si) {
+      ayuda.hidden = !si;
+      botonAyuda.setAttribute('aria-expanded', si);
+    }
+    botonAyuda.addEventListener('click', e => { verAyuda(ayuda.hidden); botonAyuda.blur(); e.stopPropagation(); });
+    document.addEventListener('pointerdown', e => {
+      if (!ayuda.hidden && !ayuda.contains(e.target) && !botonAyuda.contains(e.target)) verAyuda(false);
+    });
 
     // ---- foco: clic en un nodo, ↓ ↑ por la línea elegida, Esc para volver
     function enfocar(v, g) { v.escena.enfocar(g); tour = false; }
@@ -217,7 +236,9 @@
       else if (k === 'ArrowRight') tRepro = Math.min(DUR, tRepro + 1);
       else if (k === 'ArrowDown') { seguirLinea(1); e.preventDefault(); }
       else if (k === 'ArrowUp') { seguirLinea(-1); e.preventDefault(); }
-      else if (k === 'Escape') soltar();
+      else if (k === 'h' || k === 'H') verAyuda(ayuda.hidden);
+      // con la ayuda abierta, Esc solo la cierra; si no, suelta el nodo enfocado
+      else if (k === 'Escape') { if (!ayuda.hidden) verAyuda(false); else soltar(); }
     });
 
     // ---- recorrido de cámara: fotogramas clave con suavizado entre cada par

@@ -181,7 +181,7 @@ def escribir_js(grabacion: dict, ruta: Path) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description="Graba la búsqueda del motor en una posición.")
     p.add_argument("--modelo", required=True, help="modelo registrado (linear_material, cnn_resnet)")
-    p.add_argument("--nombre", required=True, help='identificador de la grabación ("nuevo", "curso")')
+    p.add_argument("--nombre", required=True, help='identificador de la grabación ("python", "curso")')
     p.add_argument("--etiqueta", required=True, help="texto que se muestra en pantalla")
     p.add_argument("--pgn", type=Path, help="partida PGN de la que sacar la posición")
     p.add_argument("--jugada", type=int, help="número de jugada dentro del PGN")

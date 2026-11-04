@@ -10,6 +10,11 @@
   const fmt = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
   const num = n => fmt.format(n);
   const dec = (x, d) => x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+  // Cifras enormes en palabras, que se leen de un vistazo: 196.697.745.533.025 -> «197 billones de».
+  // Si es estimada lleva delante «unos» (billones) o «unas» (posiciones).
+  const grande = (n, aprox) => n >= 1e12 ? (aprox ? 'unos ' : '') + num(Math.round(n / 1e12)) + ' billones de'
+    : n >= 1e9 ? (aprox ? 'unos ' : '') + num(Math.round(n / 1e9)) + ' mil millones de'
+    : (aprox ? 'unas ' : '') + num(n);
 
   // Jugada en notación española (C caballo, A alfil, T torre, D dama, R rey): Nxb5 -> Cxb5.
   // En SAN solo las piezas van en mayúscula; las columnas van en minúscula y O-O no cambia.
@@ -25,21 +30,22 @@
       '<h1></h1>' +
       // cada fila lleva una muestra del color con que el árbol pinta esos nodos: hace de leyenda
       '<div class="fila"><span><i class="muestra m-eval"></i>Posiciones evaluadas</span><b data-k="eval"></b></div>' +
-      '<div class="fila"><span>Tiempo de búsqueda</span><b data-k="tiempo"></b></div>' +
+      '<div class="fila"><span>Tiempo pensando</span><b data-k="tiempo"></b></div>' +
       '<div class="reloj"><div></div></div>' +
-      '<div class="fila"><span>Profundidad</span><b data-k="prof"></b></div>' +
-      '<div class="fila"><span><i class="muestra m-quies"></i>Capturas extra (quiescencia)</span><b data-k="quies"></b></div>' +
-      '<div class="fila"><span><i class="muestra m-poda"></i>Ramas podadas</span><b data-k="podas"></b></div>' +
-      '<div class="fila"><span><i class="muestra m-tabla"></i>Ya analizadas (tabla)</span><b data-k="tabla"></b></div>' +
-      '<div class="fila final"><span><i class="muestra m-final"></i>En las tablas de finales</span><b data-k="finales"></b></div>' +
-      '<div class="fila nula"><span><i class="muestra m-nula"></i>Pasando el turno (null move)</span><b data-k="nulas"></b></div>' +
-      '<div class="pie">Sin podas habría mirado: <b data-k="sinpoda"></b> posiciones</div>' +
+      '<div class="fila"><span>Mira por delante</span><b data-k="prof"></b></div>' +
+      '<div class="fila"><span><i class="muestra m-quies"></i>Capturas revisadas a fondo</span><b data-k="quies"></b></div>' +
+      '<div class="fila"><span><i class="muestra m-poda"></i>Jugadas descartadas</span><b data-k="podas"></b></div>' +
+      '<div class="fila"><span><i class="muestra m-tabla"></i>Ya vistas por otro camino</span><b data-k="tabla"></b></div>' +
+      '<div class="fila final"><span><i class="muestra m-final"></i>Finales de una base de datos</span><b data-k="finales"></b></div>' +
+      '<div class="fila nula"><span><i class="muestra m-nula"></i>Pruebas de pasar el turno</span><b data-k="nulas"></b></div>' +
+      '<div class="pie">Sin descartar nada habría mirado <b data-k="sinpoda"></b> posiciones</div>' +
       '<div class="pie completa" data-k="completa"></div>' +
-      '<div class="juega" data-k="juega"></div>';
+      '<div class="juega"><i class="muestra m-linea"></i><span data-k="juega"></span></div>';
     const q = k => raiz.querySelector('[data-k="' + k + '"]');
     const titulo = raiz.querySelector('h1');
     const barra = raiz.querySelector('.reloj div');
     const pie = raiz.querySelector('.pie');
+    const juega = raiz.querySelector('.juega');
     tableroEl.innerHTML = '<div class="rejilla"></div>';
     const rejilla = tableroEl.firstChild;
     const celdas = [];
@@ -65,7 +71,7 @@
         const it = m.iteraciones.find(x => x.profundidad === c.iteracion);
         const interrumpida = it && it.interrumpida;
         q('prof').innerHTML = c.iteracion + (c.iteracion === 1 ? ' jugada' : ' jugadas') +
-          (interrumpida ? ' <span class="aviso">(interrumpida)</span>' : '');
+          (interrumpida ? ' <span class="aviso">(a medias)</span>' : '');
         q('quies').textContent = num(c.quiescencia);
         q('podas').textContent = num(c.podas);
         q('tabla').textContent = num(c.tabla);
@@ -78,10 +84,11 @@
         q('completa').innerHTML = bc ? 'Con los ' + dec(m.presupuesto_s, 0) + ' s enteros: <b>' + num(bc.nodos) +
           '</b> posiciones, ' + bc.profundidad + ' jugadas' : '';
         q('completa').style.display = bc && fin ? '' : 'none';
-        q('sinpoda').textContent = (m.sin_poda_estimado ? 'unos ' : '') + num(m.sin_poda);   // más allá de 5 plies, extrapolado
+        q('sinpoda').textContent = grande(m.sin_poda, m.sin_poda_estimado);   // más allá de 5 plies, extrapolado
         // solo al final y solo si es mayor que lo evaluado; si no, diría lo contrario de lo que se quiere mostrar
         pie.style.display = fin && m.sin_poda > c.evaluados ? '' : 'none';
-        q('juega').textContent = fin ? 'Juega: ' + sanEs(m.jugada.san) : '';
+        q('juega').textContent = fin ? 'Juega ' + sanEs(m.jugada.san) : '';
+        juega.style.visibility = fin ? '' : 'hidden';
       },
 
       // Dibuja el tablero de un FEN y marca origen y destino de la jugada (UCI), si la hay.
