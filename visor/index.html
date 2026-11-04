@@ -13,7 +13,7 @@
 </div>
 <div id="cabecera"></div>
 <div id="linea-tiempo"></div>
-<div id="ayuda">Espacio: pausa / sigue · R: desde el principio · 1 curso · 2 nuevo · 3 Rust · 4 comparar · C: cámara automática · L: línea elegida · F: pantalla completa · ← →: ±1 s</div>
+<div id="ayuda">Espacio: pausa / sigue · R: desde el principio · 1 curso · 2 nuevo · 3 Rust · 4 Rust de hoy · 5 comparar · clic: enfocar un nodo (Esc vuelve) · ↓ ↑: seguir la línea elegida · ← →: ±1 s · Mayús ← →: iteración · C: cámara automática · L: línea · F: pantalla completa</div>
 <div id="aviso-grabaciones">No encuentro las grabaciones: ejecuta grabar/grabar.py (ver README)</div>
 
 <script src="vendor/three.min.js"></script>
@@ -21,6 +21,7 @@
 <script src="../datos/nuevo.js"></script>
 <script src="../datos/curso.js"></script>
 <script src="../datos/rust.js"></script>
+<script src="../datos/ampliado.js"></script>
 <script src="arbol.js"></script>
 <script src="escena.js"></script>
 <script src="panel.js"></script>
@@ -29,7 +30,8 @@
   if (!window.GRABACIONES || Object.keys(window.GRABACIONES).length === 0) {
     document.getElementById('aviso-grabaciones').style.display = 'flex';
   } else {
-    iniciar();
+    // las grabaciones compactas se descomprimen antes de empezar
+    Promise.all(Object.values(window.GRABACIONES).map(Arbol.abrir)).then(iniciar);
   }
 </script>
 </body>

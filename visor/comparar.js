@@ -18,8 +18,8 @@
     const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 17.4;   // 20 s reproducidos un 15 % más rápido
     const final = params.get('t') === 'final';
     // grabaciones en el orden de la historia; la comparación empieza con las dos últimas
-    const ORDEN = ['curso', 'nuevo', 'rust'].filter(n => G[n]);
-    const vistaDe = { '1': 'curso', '2': 'nuevo', '3': 'rust', '4': 'comparar' };
+    const ORDEN = ['curso', 'nuevo', 'rust', 'ampliado'].filter(n => G[n]);
+    const vistaDe = { '1': 'curso', '2': 'nuevo', '3': 'rust', '4': 'ampliado', '5': 'comparar' };
     const par = ORDEN.slice(-2);
     let modo = params.get('vista') || 'curso';
     if (modo === 'comparar' ? ORDEN.length < 2 : !G[modo]) modo = ORDEN[0];
@@ -51,7 +51,8 @@
       const fragmento = document.createDocumentFragment();
       fragmento.append(cont, izq, tabEl);
       const v = { nombre, grab, cont, fragmento, elementos: [cont, izq, tabEl], ratonX: null, ratonY: null,
-        panel: crearPanel(panelEl, tabEl), reloj: Arbol.reloj(grab, DUR), escena: null };
+        panel: crearPanel(panelEl, tabEl), reloj: Arbol.reloj(grab, DUR), escena: null,
+        fijado: -1, tFijado: 0, pasoLinea: -1 };
       ventanas[nombre] = v;
       return v;
     }
@@ -79,6 +80,25 @@
       selectores.forEach((s, i) => { s.value = par[i]; });
       // fin de la línea de tiempo real: el mayor de los que se ven
       finReal = Math.max(...activas.map(v => v.grab.meta.tiempo_real_s));
+      // marcas del comienzo de cada iteración, en tiempo de reproducción
+      marcas = [];
+      marcasEl.innerHTML = '';
+      activas.forEach((v, j) => {
+        for (const it of v.grab.meta.iteraciones) {
+          const tr = v.grab.nodos.t[it.primero] * DUR / finReal;
+          marcas.push(tr);
+          const d = document.createElement('div');
+          d.className = 'marca' + (j === 1 ? ' b' : '');
+          d.style.left = (100 * tr / DUR) + '%';
+          marcasEl.appendChild(d);
+        }
+      });
+      marcas.sort((x, y) => x - y);
+      // filtro de profundidad: vuelve a «todo», hasta el ply más hondo de lo que se ve
+      plyMax = Math.max(...activas.map(v => v.escena.plyMaximo));
+      filtro.max = plyMax;
+      filtro.value = plyMax;
+      filtrar();
     }
 
     // cabecera de la comparación: título y dos selectores (por defecto, las dos últimas grabaciones)
@@ -96,11 +116,23 @@
     });
 
     let finReal = 1, tRepro = final ? DUR : 0, pausa = true, tour = false, lineaOn = true, arrastrando = false;
+    let marcas = [], plyMax = 1;
 
     // ---- línea de tiempo: ▶/❚❚ y un deslizador para todo el recorrido
     const barra = document.getElementById('linea-tiempo');
-    barra.innerHTML = '<button type="button" id="lt-boton"></button><input type="range" id="lt-barra" min="0" max="1000" step="1" value="0"><span id="lt-tiempo"></span>';
-    const boton = barra.querySelector('button'), deslizador = barra.querySelector('input'), etiqueta = barra.querySelector('span');
+    barra.innerHTML = '<button type="button" id="lt-boton"></button>' +
+      '<div id="lt-pista"><input type="range" id="lt-barra" min="0" max="1000" step="1" value="0"><div id="lt-marcas"></div></div>' +
+      '<span id="lt-tiempo"></span>' +
+      '<label id="lt-plies">Hasta el ply <input type="range" id="lt-ply" min="1" step="1"><b></b></label>';
+    const boton = barra.querySelector('button'), deslizador = barra.querySelector('#lt-barra'), etiqueta = barra.querySelector('#lt-tiempo');
+    const marcasEl = barra.querySelector('#lt-marcas'), filtro = barra.querySelector('#lt-ply'), filtroEl = barra.querySelector('#lt-plies b');
+    function filtrar() {
+      const n = Number(filtro.value);
+      filtroEl.textContent = n >= plyMax ? 'todos' : n;
+      activas.forEach(v => v.escena.filtrar(n >= plyMax ? 255 : n));
+    }
+    filtro.addEventListener('input', filtrar);
+    filtro.addEventListener('change', () => filtro.blur());
     function alternar() {
       if (tRepro >= DUR) { tRepro = 0; pausa = false; } else pausa = !pausa;
     }
@@ -113,8 +145,34 @@
     deslizador.addEventListener('change', () => deslizador.blur());
     aplicarModo();
 
-    // ---- ratón: se vuelve a señalar el nodo en cada fotograma (la cámara se mueve)
+    // ---- foco: clic en un nodo, ↓ ↑ por la línea elegida, Esc para volver
+    function enfocar(v, g) { v.escena.enfocar(g); tour = false; }
+    function seguirLinea(paso) {
+      if (tRepro < DUR) { tRepro = DUR; pausa = true; }   // la línea solo existe al final
+      for (const v of activas) {
+        const ln = v.escena.lineaNodos;
+        if (!ln.length) continue;
+        v.pasoLinea = Math.max(0, Math.min(ln.length - 1, v.pasoLinea + paso));
+        enfocar(v, ln[v.pasoLinea]);
+      }
+    }
+    function soltar() { activas.forEach(v => { v.pasoLinea = -1; v.escena.soltarFoco(); }); }
+
+    // ---- ratón: se vuelve a señalar el nodo cada poco (la cámara se mueve)
     for (const vista of [vistas.a, vistas.b]) {
+      let abajo = null;
+      vista.addEventListener('pointerdown', e => {
+        abajo = { x: e.clientX, y: e.clientY };
+        activas.forEach(v => { if (v.vista === vista) v.escena.pararVuelo(); });
+      });
+      vista.addEventListener('pointerup', e => {
+        // un clic sin arrastrar enfoca el nodo que hay debajo
+        if (!abajo || e.button !== 0 || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 5) return;
+        const r = vista.getBoundingClientRect();
+        const v = activas.find(x => x.vista === vista);
+        const g = v ? v.escena.nodoBajoRaton(e.clientX - r.left, e.clientY - r.top) : -1;
+        if (g >= 0) { v.pasoLinea = -1; enfocar(v, g); }
+      });
       vista.addEventListener('mousemove', e => {
         const r = vista.getBoundingClientRect();
         const v = activas.find(x => x.vista === vista);
@@ -123,7 +181,7 @@
       vista.addEventListener('mouseleave', () => activas.forEach(v => { if (v.vista === vista) v.ratonX = null; }));
       // tocar el ratón (arrastrar o rueda) pasa la cámara a manos del usuario
       vista.addEventListener('pointerdown', () => { tour = false; });
-      vista.addEventListener('wheel', () => { tour = false; }, { passive: true });
+      vista.addEventListener('wheel', () => { tour = false; activas.forEach(v => { if (v.vista === vista) v.escena.pararVuelo(); }); }, { passive: true });
     }
 
     // ---- teclado
@@ -143,8 +201,14 @@
         if (document.fullscreenElement) document.exitFullscreen();
         else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
       }
+      // con mayúsculas, al comienzo de la iteración anterior o de la siguiente
+      else if (k === 'ArrowLeft' && e.shiftKey) { const m = marcas.filter(x => x < tRepro - 0.05); tRepro = m.length ? m[m.length - 1] : 0; }
+      else if (k === 'ArrowRight' && e.shiftKey) { const m = marcas.find(x => x > tRepro + 0.05); tRepro = m === undefined ? DUR : m; }
       else if (k === 'ArrowLeft') tRepro = Math.max(0, tRepro - 1);
       else if (k === 'ArrowRight') tRepro = Math.min(DUR, tRepro + 1);
+      else if (k === 'ArrowDown') { seguirLinea(1); e.preventDefault(); }
+      else if (k === 'ArrowUp') { seguirLinea(-1); e.preventDefault(); }
+      else if (k === 'Escape') soltar();
     });
 
     // ---- recorrido de cámara: fotogramas clave con suavizado entre cada par
@@ -197,8 +261,11 @@
         v.escena.mostrarHasta(hasta);
         v.escena.iluminarLinea(fin && lineaOn);
         v.panel.pintar(v.grab, Arbol.contadores(v.grab, hasta), tReal);
-        const fijado = v.ratonX === null ? -1 : v.escena.nodoBajoRaton(v.ratonX, v.ratonY);
-        if (fijado >= 0) v.panel.tablero(v.grab.nodos.fen[fijado], v.grab.nodos.jugada[fijado] || null);
+        // el nodo bajo el ratón se busca como mucho diez veces por segundo (con millones de nodos cuesta)
+        if (v.ratonX === null) v.fijado = -1;
+        else if (ahora - v.tFijado > 100) { v.fijado = v.escena.nodoBajoRaton(v.ratonX, v.ratonY); v.tFijado = ahora; }
+        const fijado = v.fijado >= 0 ? v.fijado : v.escena.foco;
+        if (fijado >= 0) v.panel.tablero(Arbol.fen(v.grab, fijado), Arbol.uci(v.grab.nodos, fijado));
         else if (fin) v.panel.tablero(v.grab.meta.fen, v.grab.meta.jugada.uci);
         else v.panel.tablero(v.grab.meta.fen, null);
         if (tour) recorrido(v.escena, reproducido / DUR, radioComun);

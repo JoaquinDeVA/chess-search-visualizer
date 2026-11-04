@@ -34,8 +34,8 @@ function sintetica() {
 
 test('preparar calcula hijos y podas', () => {
   const a = A.preparar(sintetica());
-  assert.deepStrictEqual(Array.from(a.hijos[2]), [3, 4]);
-  assert.deepStrictEqual(Array.from(a.hijos[4]), [5, 6]);
+  assert.deepStrictEqual(Array.from(a.hijos(2)), [3, 4]);
+  assert.deepStrictEqual(Array.from(a.hijos(4)), [5, 6]);
   assert.strictEqual(a.podas(2), 20 - 2);
   assert.strictEqual(a.podas(3), 0);
   assert.deepStrictEqual(a.iteracion(2), { primero: 2, ultimo: 6 });
@@ -109,4 +109,67 @@ test('grabación real nuevo.js: preparar + disponer de la última iteración', (
   assert.strictEqual(p.length, (u.ultimo - u.primero + 1) * 3);
   assert.ok(!p.some(Number.isNaN));
   assert.ok(a.esLinea[u.primero] === 1);
+});
+
+// Grabación compacta como la escribe grabar_rust_hoy.py: columnas seguidas, gzip y base64.
+function compacta(columnas, meta) {
+  const tipos = [['padre', 'i32'], ['jugada', 'u16'], ['ply', 'u8'], ['iter', 'u8'], ['tipo', 'u8'],
+    ['eval', 'f32'], ['t', 'f32'], ['legales', 'u8'], ['abiertos', 'u8'], ['final', 'u8']];
+  const T = { i32: Int32Array, u16: Uint16Array, u8: Uint8Array, f32: Float32Array };
+  const partes = tipos.map(([n, t]) => Buffer.from(new T[t](columnas[n]).buffer));
+  const datos = require('node:zlib').gzipSync(Buffer.concat(partes)).toString('base64');
+  return { meta, nodos: { formato: 'columnas-gzip', n: columnas.padre.length, columnas: tipos, datos } };
+}
+const cod = (de, a, prom = 0) => {
+  const s = x => (x.charCodeAt(0) - 97) + 8 * (Number(x[1]) - 1);
+  return s(de) + 64 * s(a) + 4096 * prom;
+};
+
+test('abrir lee el formato compacto; uci, NaN y línea', async () => {
+  // raíz -> e1g1 (enroque) -> e7e5 ; raíz -> pasa el turno
+  const g = await A.abrir(compacta({
+    padre: [-1, 0, 1, 0], jugada: [0, cod('e1', 'g1'), cod('e7', 'e5'), 0], ply: [0, 1, 2, 1],
+    iter: [2, 2, 2, 2], tipo: [0, 0, 0, 4], eval: [NaN, 0.25, NaN, 0.5], t: [0, 0.1, 0.2, 0.3],
+    legales: [3, 2, 0, 0], abiertos: [2, 1, 0, 0], final: [0, 0, 0, 0],
+  }, { fen: 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1', tiempo_real_s: 0.3, linea: ['e1g1', 'e7e5'],
+    iteraciones: [{ profundidad: 2, primero: 0, ultimo: 3, interrumpida: false }] }));
+  assert.ok(g.nodos.padre instanceof Int32Array);
+  assert.deepStrictEqual([0, 1, 2, 3].map(i => A.uci(g.nodos, i)), [null, 'e1g1', 'e7e5', null]);
+  assert.deepStrictEqual(Array.from(A.preparar(g).esLinea), [1, 1, 1, 0]);
+  assert.strictEqual(A.contadores(g, 4).evaluados, 2);
+  assert.strictEqual(A.contadores(g, 4).nulas, 1);
+  assert.deepStrictEqual(A.colorEval(NaN), A.colorEval(null));
+  assert.strictEqual(A.fen(g, 1), 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R4RK1 b');
+  assert.strictEqual(A.fen(g, 2), 'r3k2r/pppp1ppp/8/4p3/8/8/PPPPPPPP/R4RK1 w');
+  assert.strictEqual(A.fen(g, 3), 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R b');
+});
+
+test('fen: captura al paso y coronación', async () => {
+  const g = await A.abrir(compacta({
+    padre: [-1, 0, 0], jugada: [0, cod('e5', 'd6'), cod('a7', 'a8', 4)], ply: [0, 1, 1], iter: [1, 1, 1],
+    tipo: [0, 0, 0], eval: [NaN, NaN, NaN], t: [0, 0, 0], legales: [0, 0, 0], abiertos: [0, 0, 0], final: [0, 0, 0],
+  }, { fen: '4k3/P7/8/3pP3/8/8/8/4K3 w - d6 0 1', iteraciones: [], linea: [] }));
+  assert.strictEqual(A.fen(g, 1), '4k3/P7/3P4/8/8/8/8/4K3 b');
+  assert.strictEqual(A.fen(g, 2), 'Q3k3/8/8/3pP3/8/8/8/4K3 b');
+});
+
+test('contadores siguen desde la última llamada y vuelven atrás', () => {
+  const g = sintetica();
+  const completo = A.contadores(g, 7);
+  assert.deepStrictEqual(A.contadores(g, 3), A.contadores(sintetica(), 3));
+  assert.deepStrictEqual(A.contadores(g, 7), completo);
+});
+
+test('grabación real ampliado.js: se abre y la línea se encuentra', async () => {
+  const txt = fs.readFileSync(path.join(__dirname, '../../datos/ampliado.js'), 'utf8').split('\n')[1];
+  const g = await A.abrir(JSON.parse(txt.slice(txt.indexOf('= ') + 2).replace(/;\s*$/, '')));
+  const a = A.preparar(g);
+  const u = g.meta.iteraciones[g.meta.iteraciones.length - 1];
+  let enLinea = 0;
+  for (let i = u.primero; i <= u.ultimo; i++) enLinea += a.esLinea[i];
+  assert.strictEqual(enLinea, g.meta.linea.length + 1);
+  assert.strictEqual(A.uci(g.nodos, a.hijos(u.primero)[0]).length, 4);
+  // el tablero de un nodo profundo de la línea tiene las mismas piezas o menos
+  const p = A.disponer(a, u.primero, u.ultimo);
+  assert.ok(!p.some(Number.isNaN));
 });
