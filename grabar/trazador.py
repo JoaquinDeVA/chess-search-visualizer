@@ -4,13 +4,15 @@ El motor no se modifica: se le pasa un estado, un problema y funciones envueltas
 en un `Registro` cada nodo visitado (columnas de la tabla «nodos» del contrato).
 """
 
+import os
 import sys
 import time
 from typing import Callable
 
 import chess
 
-sys.path.insert(0, "/path/to/chess-ai-engine/src")
+# MOTOR_SRC permite grabar con una versión antigua del motor (sacada con git archive)
+sys.path.insert(0, os.environ.get("MOTOR_SRC", "/path/to/chess-ai-engine/src"))
 
 from chess_engine.search import game_algorithms  # noqa: E402
 from chess_engine.search.chess_game_state import ChessGameState  # noqa: E402

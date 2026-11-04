@@ -2,7 +2,8 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "/path/to/chess-ai-engine/src")
+# MOTOR_SRC permite grabar con una versión antigua del motor (sacada con git archive)
+sys.path.insert(0, os.environ.get("MOTOR_SRC", "/path/to/chess-ai-engine/src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import chess

@@ -10,20 +10,24 @@ de los nodos se reescala al que tarda el núcleo real en visitar esos mismos nod
 import argparse
 import importlib.machinery
 import importlib.util
+import os
 import sys
 import time
 from pathlib import Path
 
 import chess
+import numpy as np
 
 AQUI = Path(__file__).resolve().parent
-sys.path.insert(0, "/path/to/chess-ai-engine/src")
+# MOTOR_SRC permite grabar con una versión antigua del motor (sacada con git archive)
+sys.path.insert(0, os.environ.get("MOTOR_SRC", "/path/to/chess-ai-engine/src"))
 sys.path.insert(0, str(AQUI))
 
 import chess_engine  # noqa: E402
 from chess_engine import _core as nucleo_real  # noqa: E402
 
-from grabar import _perft, escribir_js, precision_de_ficha  # noqa: E402
+from grabar import _perft, precision_de_ficha  # noqa: E402
+from grabar_rust_hoy import escribir_js  # noqa: E402  (formato compacto)
 
 PROFUNDIDAD_MAXIMA = 64
 PIEZAS_TABLAS = 5  # las tablas de finales cubren hasta cinco piezas sin enroques
@@ -137,6 +141,20 @@ def grabar(modelo, nombre, etiqueta, board, presupuesto_s, limite_nodos) -> dict
     return {"meta": meta, "nodos": nodos}
 
 
+def a_columnas(nodos: dict) -> dict:
+    """Columnas con los tipos del formato compacto: jugada como código (desde + 64·hasta +
+    4096·promoción, 0 en la raíz o el null move), eval NaN si no hay, y sin FEN."""
+    def codigo(u):
+        if not u or u == "0000":
+            return 0
+        m = chess.Move.from_uci(u)
+        return m.from_square + 64 * m.to_square + 4096 * ((m.promotion or 1) - 1)
+    col = {k: np.array(v) for k, v in nodos.items() if k not in ("fen", "jugada", "eval")}
+    col["jugada"] = np.array([codigo(u) for u in nodos["jugada"]])
+    col["eval"] = np.array([np.nan if e is None else e for e in nodos["eval"]], dtype=np.float32)
+    return col
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Graba la búsqueda del núcleo en Rust en una posición.")
     p.add_argument("--modelo", default="linear_pst_terms")
@@ -149,7 +167,7 @@ def main() -> None:
     a = p.parse_args()
     board = chess.Board(a.fen)
     g = grabar(a.modelo, a.nombre, a.etiqueta, board, a.presupuesto, a.nodos)
-    escribir_js(g, a.salida)
+    escribir_js({"meta": g["meta"], "nodos": a_columnas(g["nodos"])}, a.salida)
     m, n = g["meta"], g["nodos"]
     c = m["busqueda_completa"]
     print(f"{a.salida}: {len(n['padre'])} nodos, profundidad {m['profundidad']}, juega "

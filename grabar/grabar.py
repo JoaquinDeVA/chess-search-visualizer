@@ -7,6 +7,7 @@ nodos se reescala para que la grabación dure lo mismo que la búsqueda real.
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -14,7 +15,8 @@ from pathlib import Path
 import chess
 import chess.pgn
 
-sys.path.insert(0, "/path/to/chess-ai-engine/src")
+# MOTOR_SRC permite grabar con una versión antigua del motor (sacada con git archive)
+sys.path.insert(0, os.environ.get("MOTOR_SRC", "/path/to/chess-ai-engine/src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from chess_engine.bots.iterative_model_book_bot import IterativeModelBookBot  # noqa: E402

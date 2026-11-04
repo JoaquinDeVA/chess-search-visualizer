@@ -4,12 +4,12 @@ Reproduce en 3D una búsqueda real del motor. Cada nodo es una posición que el 
 mirado; las ramas que ha descartado (podas) se ven como cortes. La reproducción arranca sola
 y se detiene al llegar al final.
 
-La posición es un final de 7 piezas de una partida real del torneo de 10 min + 5 s del motor
-(`net4_pst` contra `linear_pst_terms`, `data/tournament/reference/129_…`, jugada 48 de negras):
-`8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48`. Se eligió para que, al fondo del árbol, algunas
-posiciones bajen a 5 piezas: ahí las tablas de finales ya sabrían el resultado y se pintan en
-**violeta** (un 4,4 % de los nodos). El motor solo consulta las tablas en la raíz, nunca dentro
-del árbol: el violeta marca dónde las tablas ya sabrían la respuesta, no una consulta real.
+La posición es la de la «partida de la Ópera» (Morphy contra el duque de Brunswick y el conde
+Isouard, París 1858), justo antes de 10.Cxb5, el sacrificio de Morphy:
+`rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10`. Es un medio juego con 43
+jugadas legales: ni el motor de hoy llega más allá de profundidad 9 en 5 s, así que queda margen
+para versiones futuras. Como es medio juego, las tablas de finales no cubren ningún nodo (la fila
+violeta sale a 0).
 
 ## Cómo abrirlo
 
@@ -21,76 +21,109 @@ en ese fichero y pégalo en Chrome o Firefox.
 
 ## Controles
 
-Barra inferior: botón ▶/❚❚ y un deslizador de tiempo. Para repetir, arrastra el
-deslizador al principio y pulsa ▶, o pulsa R. Cambiar de vista (1, 2, 3) vuelve al principio, en pausa. Arranca en pausa, con la vista del curso y la
-cámara libre (arrastrar para girar, rueda para acercar); C activa el recorrido automático
-de cámara y tocar la escena con el ratón lo vuelve a desactivar. La cabecera de la vista comparada
-dice «A los dos les daban 5 s». La línea «Sin podas habría mirado…» solo aparece al final.
+Barra inferior: botón ▶/❚❚, un deslizador de tiempo con una marca al comienzo de cada iteración
+y, a su derecha, «Hasta el ply», que oculta los nodos más profundos. Arranca en pausa, con la vista
+del curso y la cámara libre (arrastrar para girar, rueda para acercar). Cambiar de vista vuelve al
+principio, en pausa. La línea «Sin podas habría mirado…» solo aparece al final.
 
-| Tecla | Acción |
+En las vistas sueltas el reloj de cada grabación ocupa toda la reproducción; en la comparada las
+dos comparten reloj, para que se vea cuál acaba antes.
+
+| Tecla / ratón | Acción |
 |---|---|
 | Espacio | pausa / sigue |
 | R | vuelve al principio |
-| 1 | vista del curso |
-| 2 | vista del modelo nuevo (búsqueda en Python, 22 oct.) |
-| 3 | vista del motor en Rust (25 oct.) |
-| 4 | vista comparada: por defecto el modelo nuevo frente al motor en Rust; en la cabecera se eligen las dos |
+| 1 | red del curso |
+| 2 | modelo nuevo (búsqueda en Python, 22 oct.) |
+| 3 | motor en Rust (25 oct.) |
+| 4 | motor en Rust de hoy (4 nov.) |
+| 5 | vista comparada (en la cabecera se eligen las dos) |
+| clic en un nodo | acerca la cámara a su subárbol y atenúa el resto |
+| Esc | suelta el nodo y vuelve a la vista general |
+| ↓ / ↑ | sigue la línea elegida jugada a jugada |
+| ← / → | ±1 s de reproducción |
+| Mayús + ← / → | comienzo de la iteración anterior / siguiente |
 | C | cámara automática, sí o no |
 | L | muestra u oculta la línea elegida (se enciende sola al final) |
 | F | pantalla completa |
-| ← / → | ±1 s de reproducción |
 
 Vistas por URL:
 
-- `?vista=curso` (por defecto), `?vista=nuevo`, `?vista=rust` o `?vista=comparar`
+- `?vista=curso` (por defecto), `?vista=nuevo`, `?vista=rust`, `?vista=ampliado` o `?vista=comparar`
 - `&t=final` para abrir directamente en el estado final
 - `&dur=17.4` para cambiar la duración de la reproducción (en segundos; 17,4 por defecto)
 
 ## Cifras de las grabaciones
 
-**Modelo nuevo** (`linear_pst_terms`, el bot por defecto: quiescencia, libro de aperturas y tablas
-de finales; profundidad 5 completa):
+**Red del curso** (`cnn_resnet`, como el bot de diciembre: sin quiescencia, sin libro ni tablas):
+profundidad 2 completa y la 3 interrumpida por el reloj; 508 posiciones en 8,5 s (le daban 5 s; el
+motor siempre intenta completar la siguiente profundidad). Juega `Cxb5`. Parecido a Stockfish 0,37;
+acierta la mejor jugada el 20 %; 24 ms por posición.
 
-- 52.900 posiciones visitadas; 2.312 que ya cubren las tablas de finales (4,4 %)
-- tiempo: 4,4 s (le daban 5 s); juega `Qc2+`
-- parecido a Stockfish (Spearman) 0,65; acierta la mejor jugada el 20 %; 0,11 ms por posición
+**Modelo nuevo** (`linear_pst_terms` del 22 oct., búsqueda en Python con quiescencia, libro y tablas):
+profundidad 4; 29.887 posiciones en 4,2 s. Juega `O-O-O`: no ve el sacrificio. Parecido 0,65;
+acierto 20 %; 0,11 ms por posición.
 
-**Red del curso** (`cnn_resnet`, como el bot de diciembre: sin quiescencia, sin libro ni tablas;
-profundidad 2 completa y la 3 interrumpida por el reloj):
+**Motor en Rust (25 oct.)** (núcleo en Rust, técnicas por defecto: null move, PVS, ventanas de
+aspiración, historia y jugada de la tabla): profundidad 9; 677.056 posiciones grabadas en 2,2 s y
+720.787 en la búsqueda completa (2,35 s: no empieza la profundidad 10 porque prevé que no cabe).
+Juega `Cxb5`. 3,3 µs por posición, búsqueda incluida.
 
-- 461 posiciones
-- tiempo: 8,1 s (le daban 5 s; el motor siempre intenta completar la profundidad 3); juega `Qc2+`, la misma jugada
-- parecido a Stockfish 0,37; acierta la mejor jugada el 20 %; 24 ms por posición
+**Motor en Rust de hoy (4 nov.)** (núcleo 2,6 veces más rápido, SEE y modelo reentrenado):
+profundidad 9; 935.218 posiciones grabadas en 1,4 s y 1.565.505 en la búsqueda completa (2,3 s).
+Juega `Cxb5` y su línea sigue la partida (10…cxb5 11.Axb5+). Parecido 0,64; acierto 20 %; 1,5 µs por
+posición.
 
-**Motor en Rust** (`linear_pst_terms` con el núcleo en Rust del 25 de octubre y sus técnicas por defecto:
-null move, PVS, ventanas de aspiración, historia y jugada de la tabla):
-
-- grabación cortada al terminar la iteración 9: 176.641 posiciones (la última iteración, la que se dibuja,
-  tiene 105.889), en 0,28 s; juega `Qc2+`. Con reloj común, acaba en el primer 8 % de la reproducción
-- en amarillo, 2.781 nodos en los que el motor pasa el turno (null move) para ver si puede descartar la rama;
-  11.541 ya los cubren las tablas de finales
-- con los 5 s enteros: 3.738.669 posiciones y profundidad 13, es decir, 1,6 µs por posición (búsqueda incluida). Es el tiempo que muestra el recuadro de abajo: el de la ficha del modelo (0,11 ms) es de la evaluación en Python, del 21 de octubre. El parecido con Stockfish (0,65) y el acierto (20 %) no cambian, porque el modelo es el mismo
-- «Sin podas habría mirado» va precedido de «unos»: se cuenta exacto hasta 5 plies y se extrapola el resto
-
-El núcleo en Rust no registra el árbol. `motor-trazado/` es una copia suya (del motor en el commit
-`7872011`) con el registro añadido en `rust/src/search/trazado.rs` y unas llamadas en `search/mod.rs` y
-`py.rs`; con el registro apagado busca igual que el original (pasan sus 50 pruebas, incluidas las que
-comparan la búsqueda nodo a nodo). Para compilarla: `cd motor-trazado/rust && cargo build --release
---features python && cp target/release/lib_core.so ../_core.abi3.so`.
+En las dos de Rust la línea elegida se ve en el árbol hasta la jugada 5: el resto lo saca de la
+tabla de transposición, sin volver a abrir esos nodos. «Sin podas habría mirado» va precedido de
+«unos»: se cuenta exacto hasta 5 plies y se extrapola el resto.
 
 ## Volver a grabar
 
-Desde `demo-ajedrez/grabar`, con el entorno virtual del motor:
+Cada vista se graba con la versión del motor de su fecha, sacada del historial de
+`/path/to/chess-ai-engine` con `git archive` (sin tocar ese repositorio). Los
+grabadores usan la versión que diga `MOTOR_SRC`. Todo desde `demo-ajedrez/grabar`:
 
 ```
-/path/to/chess-ai-engine/.venv/bin/python grabar.py --modelo linear_pst_terms --nombre nuevo --etiqueta "Modelo nuevo" --fen "8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48" --presupuesto 5 --salida ../datos/nuevo.js
-
-/path/to/chess-ai-engine/.venv/bin/python grabar.py --modelo cnn_resnet --nombre curso --etiqueta "Red del curso (diciembre)" --fen "8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48" --presupuesto 5 --quiescencia 0 --sin-extras --salida ../datos/curso.js
+PY=/path/to/chess-ai-engine/.venv/bin/python
+MOTOR=/path/to/chess-ai-engine
+FEN="rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10"
 ```
 
-El tiempo de búsqueda cambia entre ejecuciones, porque el motor estima si la
-siguiente profundidad cabe en el presupuesto. Si una nueva grabación sale más
-pequeña de lo previsto, repite el comando.
+Red del curso y modelo nuevo (búsqueda en Python, motor del 22 oct., commit `8b49014`; los pesos de
+la red del curso ya no están en el repositorio y se sacan de `67a9e05^`):
+
+```
+mkdir -p /tmp/motor-22oct && git -C $MOTOR archive 8b49014 | tar -x -C /tmp/motor-22oct
+git -C $MOTOR show 67a9e05^:src/chess_engine/models/artifacts/cnn_resnet.keras > /tmp/motor-22oct/src/chess_engine/models/artifacts/cnn_resnet.keras
+MOTOR_SRC=/tmp/motor-22oct/src $PY grabar.py --modelo linear_pst_terms --nombre nuevo --etiqueta "Modelo nuevo" --fen "$FEN" --presupuesto 5 --salida ../datos/nuevo.js
+MOTOR_SRC=/tmp/motor-22oct/src $PY grabar.py --modelo cnn_resnet --nombre curso --etiqueta "Red del curso (diciembre)" --fen "$FEN" --presupuesto 5 --quiescencia 0 --sin-extras --salida ../datos/curso.js
+```
+
+Motor en Rust del 25 oct. (commit `7872011`). Hace falta su núcleo real, para medir el tiempo, y
+`motor-trazado/`, una copia suya con el registro añadido (`rust/src/search/trazado.rs` y unas
+llamadas en `search/mod.rs` y `py.rs`; con el registro apagado busca igual que el original):
+
+```
+mkdir -p /tmp/motor-25oct && git -C $MOTOR archive 7872011 | tar -x -C /tmp/motor-25oct
+(cd /tmp/motor-25oct/rust && cargo build --release --features python && cp target/release/lib_core.so ../src/chess_engine/_core.abi3.so)
+(cd ../motor-trazado/rust && cargo build --release --features python && cp target/release/lib_core.so ../_core.abi3.so)
+MOTOR_SRC=/tmp/motor-25oct/src $PY grabar_rust.py --nombre rust --etiqueta "Motor en Rust (25 oct.)" --fen "$FEN" --presupuesto 5 --nodos 2000000 --salida ../datos/rust.js
+```
+
+Motor de hoy. El motor ya no tiene búsqueda en Python: `motor-trazado-hoy/` es una copia del núcleo
+con el registro añadido y un binario `trazar` que busca como `go movetime`:
+
+```
+(cd ../motor-trazado-hoy/rust && cargo build --release --bin trazar)
+$PY grabar_rust_hoy.py --nombre ampliado --etiqueta "Motor en Rust (4 nov.)" --fen "$FEN" --nodos 3000000 --salida ../datos/ampliado.js
+```
+
+Con millones de nodos, las grabaciones de Rust van en binario (columnas seguidas, gzip y base64)
+y sin FEN: el visor rehace el tablero aplicando las jugadas desde la raíz.
+
+El tiempo de búsqueda cambia entre ejecuciones, porque el motor estima si la siguiente profundidad
+cabe en el presupuesto, y depende de la carga del ordenador: hay que grabar con él libre.
 
 ## Vídeo de respaldo
 
@@ -101,25 +134,17 @@ Ajustes del sistema.
 ## Si la pantalla sale en blanco
 
 - Abre el enlace con Chrome o Firefox.
-- Comprueba que existen `datos/nuevo.js` y `datos/curso.js`.
+- Comprueba que existen los cuatro ficheros de `datos/` (`curso.js`, `nuevo.js`, `rust.js`, `ampliado.js`).
 - Si faltan, el visor muestra en el centro un aviso: «No encuentro las grabaciones:
   ejecuta grabar/grabar.py». En ese caso, vuelve a grabar (ver arriba).
+- Si después de volver a grabar se ve la grabación anterior, recarga sin caché (Ctrl+Mayús+R).
 
 ## Pruebas
 
 ```
-cd grabar && /path/to/chess-ai-engine/.venv/bin/python -m pytest -q
+cd grabar && MOTOR_SRC=/tmp/motor-22oct/src $PY -m pytest -q
 cd visor && node --test pruebas/*.test.js
 ```
 
-Motor en Rust (con `motor-trazado` compilado):
-
-```
-/path/to/chess-ai-engine/.venv/bin/python grabar_rust.py --nombre rust --etiqueta "Motor en Rust (25 oct.)" --fen "8/P2p2p1/3k4/8/8/7R/K7/3q4 b - - 2 48" --presupuesto 5 --nodos 176642 --salida ../datos/rust.js
-```
-
-`grabar.py` (el de la búsqueda en Python) ya no puede volver a grabar: el motor quitó esa búsqueda el
-25 de octubre. Las grabaciones `nuevo.js` y `curso.js` se quedan como estaban.
-
-La cifra «con los 5 s enteros» depende de la carga del ordenador: hay que grabar con él libre (con un
-Chrome de pruebas a la vez salió 1,4 M en lugar de 3,7 M).
+Las pruebas de `grabar/` necesitan el motor del 22 oct. (ver arriba): el de hoy ya no tiene la búsqueda
+en Python.
