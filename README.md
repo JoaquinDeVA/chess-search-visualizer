@@ -101,7 +101,7 @@ aspiración, historia y jugada de la tabla): profundidad 9; 677.056 posiciones g
 720.787 en la búsqueda completa (2,35 s: no empieza la profundidad 10 porque prevé que no cabe).
 Juega `Cxb5`. 3,3 µs por posición, búsqueda incluida.
 
-**Rust ampliado** (motor del 4 nov., núcleo 2,6 veces más rápido, SEE y modelo reentrenado):
+**Rust ampliado** (motor del 4 nov., en esta posición mira 2,2 veces más posiciones por segundo que Rust v1 (678.000 frente a 307.000), SEE y modelo reentrenado):
 profundidad 9; 935.218 posiciones grabadas en 1,4 s y 1.565.505 en la búsqueda completa (2,3 s).
 Juega `Cxb5` y su línea sigue la partida (10…cxb5 11.Axb5+). Parecido 0,64; acierto 20 %; 1,5 µs por
 posición.
