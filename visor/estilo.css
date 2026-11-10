@@ -16,6 +16,7 @@
   /* evaluación: naranja = mejor para negras, gris = igualada, azul = mejor para blancas */
   --eval-negras: #F28C38; --eval-medio: #8A93A4; --eval-blancas: #4D97FF;
   --abierta: #566074; --quies: #3FCBAA; --tabla: #46506A; --final: #E27BD9; --nula: #F5D547;
+  --rfp: #9B7BFF; --corta: #A6E05A;
   --fin: #FFFFFF; --poda: #7A8499; --linea: #FFFFFF;
   /* las dos vistas de la comparada: izquierda azul, derecha naranja */
   --vista-a: #4D97FF; --vista-b: #F28C38;
@@ -189,6 +190,8 @@ kbd {
 .m-tabla { background: var(--tabla); }
 .m-final { background: var(--final); }
 .m-nula { background: var(--nula); }
+.m-rfp { background: var(--rfp); }
+.m-corta { background: var(--corta); }
 .m-fin { background: var(--fin); width: 0.95em; height: 0.95em; vertical-align: -0.1em; }   /* más grandes en el árbol */
 .m-poda { width: 0.9em; height: 3px; border-radius: 2px; vertical-align: 0.25em; background: var(--poda); box-shadow: none; }
 .m-linea { width: 1.4em; height: 6px; border-radius: 3px; vertical-align: 0.18em; background: var(--linea); box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.35); }

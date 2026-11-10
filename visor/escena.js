@@ -12,6 +12,8 @@
   const COLOR_TABLA = rgb(0x46506A);         // apagado: ya vista por otro camino, no se vuelve a mirar
   const COLOR_FINAL = rgb(0xE27BD9);         // magenta: posiciones que ya cubren las tablas de finales
   const COLOR_NULA = rgb(0xF5D547);          // amarillo: el motor pasa el turno (null move)
+  const COLOR_RFP = rgb(0x9B7BFF);           // violeta: valorada de un vistazo, sin mirar sus jugadas (RFP)
+  const COLOR_CORTA = rgb(0xA6E05A);         // lima: mirada menos a fondo (LMR e IIR)
   const COLOR_ARISTA = rgb(0x2A3242);       // oscuras: el color de los nodos manda sobre las ramas
   const COLOR_PODA = 0x7A8499;
   const COLOR_LINEA = 0xFFFFFF;              // línea elegida: blanca, lo más brillante de la escena
@@ -148,7 +150,7 @@
     function colorNodo(g) {
       const tipo = c.tipo[g];
       return tipo === 3 ? COLOR_BLANCO : tipo === 4 ? COLOR_NULA : c.final && c.final[g] ? COLOR_FINAL : tipo === 1 ? COLOR_QUIESCENCIA
-        : tipo === 2 ? COLOR_TABLA : Arbol.colorEval(c.eval[g]);
+        : tipo === 2 ? COLOR_TABLA : tipo === 6 ? COLOR_RFP : tipo === 5 || tipo === 7 ? COLOR_CORTA : Arbol.colorEval(c.eval[g]);
     }
 
     // Escribe rgb en arr[o..o+2], apagado si hay foco y el nodo global g queda fuera.

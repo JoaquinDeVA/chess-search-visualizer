@@ -18,8 +18,8 @@
     const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 17.4;   // 20 s reproducidos un 15 % más rápido
     const final = params.get('t') === 'final';
     // grabaciones en el orden de la historia; la comparación empieza con las dos últimas
-    const ORDEN = ['curso', 'python', 'rust', 'ampliado'].filter(n => G[n]);
-    const vistaDe = { '1': 'curso', '2': 'python', '3': 'rust', '4': 'ampliado', '5': 'comparar' };
+    const ORDEN = ['curso', 'python', 'rust', 'ampliado', 'v4'].filter(n => G[n]);
+    const vistaDe = { '1': 'curso', '2': 'python', '3': 'rust', '4': 'ampliado', '5': 'v4', '6': 'comparar' };
     const par = ORDEN.slice(-2);
     let modo = params.get('vista') || 'curso';
     if (modo === 'comparar' ? ORDEN.length < 2 : !G[modo]) modo = ORDEN[0];

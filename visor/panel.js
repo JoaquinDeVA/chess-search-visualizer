@@ -22,6 +22,9 @@
   const sanEs = san => san.replace(/[NBRQK]/g, l => LETRA_ES[l]);
 
   // Casilla "e4" -> índice 0..63 con a8 = 0
+  // tipos de nodo que trae cada grabación (se calcula una vez)
+  const tiposDe = new WeakMap();
+
   const casilla = s => (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97);
 
   function crearPanel(raiz, tableroEl) {
@@ -38,6 +41,8 @@
       '<div class="fila"><span><i class="muestra m-tabla"></i>Ya vistas por otro camino</span><b data-k="tabla"></b></div>' +
       '<div class="fila final"><span><i class="muestra m-final"></i>Finales de una base de datos</span><b data-k="finales"></b></div>' +
       '<div class="fila nula"><span><i class="muestra m-nula"></i>Pruebas de pasar el turno</span><b data-k="nulas"></b></div>' +
+      '<div class="fila"><span><i class="muestra m-rfp"></i>Valoradas de un vistazo</span><b data-k="rfp"></b></div>' +
+      '<div class="fila"><span><i class="muestra m-corta"></i>Miradas menos a fondo</span><b data-k="cortas"></b></div>' +
       '<div class="pie">Sin descartar nada habría mirado <b data-k="sinpoda"></b> posiciones</div>' +
       '<div class="pie completa" data-k="completa"></div>' +
       '<div class="juega"><i class="muestra m-linea"></i><span data-k="juega"></span></div>';
@@ -79,6 +84,13 @@
         q('finales').parentNode.style.display = m.extras === false ? 'none' : '';   // el bot del curso no las tenía
         q('nulas').textContent = num(c.nulas);
         q('nulas').parentNode.style.display = m.busqueda_completa ? '' : 'none';   // solo el motor en Rust la usa
+        // RFP, LMR e IIR solo están en Rust v4: en las grabaciones sin esos nodos la fila no sale
+        if (!tiposDe.has(grabacion)) tiposDe.set(grabacion, new Set(grabacion.nodos.tipo));
+        const tipos = tiposDe.get(grabacion);
+        q('rfp').textContent = num(c.rfp);
+        q('rfp').parentNode.style.display = tipos.has(6) ? '' : 'none';
+        q('cortas').textContent = num(c.cortas);
+        q('cortas').parentNode.style.display = tipos.has(5) || tipos.has(7) ? '' : 'none';
         // el árbol grabado es un trozo de la búsqueda: la completa, con todo el tiempo, va aparte
         const bc = m.busqueda_completa;
         q('completa').innerHTML = bc ? 'Con los ' + dec(m.presupuesto_s, 0) + ' s enteros: <b>' + num(bc.nodos) +

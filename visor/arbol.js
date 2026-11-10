@@ -157,7 +157,7 @@
     const c = grabacion.nodos;
     let cache = cacheContadores.get(c);
     if (!cache || cache.hasta > hasta) {
-      cache = { hasta: 0, r: { evaluados: 0, quiescencia: 0, podas: 0, tabla: 0, terminales: 0, finales: 0, nulas: 0, iteracion: 0 } };
+      cache = { hasta: 0, r: { evaluados: 0, quiescencia: 0, podas: 0, tabla: 0, terminales: 0, finales: 0, nulas: 0, rfp: 0, cortas: 0, iteracion: 0 } };
       cacheContadores.set(c, cache);
     }
     const r = cache.r;
@@ -167,6 +167,8 @@
       else if (c.tipo[i] === 2) r.tabla++;
       else if (c.tipo[i] === 3) r.terminales++;
       else if (c.tipo[i] === 4) r.nulas++;
+      else if (c.tipo[i] === 6) r.rfp++;
+      else if (c.tipo[i] === 5 || c.tipo[i] === 7) r.cortas++;
       if (c.final && c.final[i]) r.finales++;
       if (c.abiertos[i] > 0) r.podas += Math.max(0, c.legales[i] - c.abiertos[i]);
     }

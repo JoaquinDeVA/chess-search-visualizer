@@ -1,5 +1,8 @@
 # Demo: el árbol de búsqueda del motor de ajedrez
 
+Sirve para ver cómo progresa el motor (`/path/to/chess-ai-engine`) versión a versión:
+cada vista es la misma posición buscada por una versión del motor de su fecha.
+
 Reproduce en 3D una búsqueda real del motor. Cada nodo es una posición que el motor ha
 mirado; las ramas que ha descartado (podas) se ven como cortes. La reproducción arranca sola
 y se detiene al llegar al final.
@@ -7,8 +10,7 @@ y se detiene al llegar al final.
 La posición es la de la «partida de la Ópera» (Morphy contra el duque de Brunswick y el conde
 Isouard, París 1858), justo antes de 10.Cxb5, el sacrificio de Morphy:
 `rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10`. Es un medio juego con 43
-jugadas legales: ni Rust ampliado mira más allá de 9 jugadas en 5 s, así que queda margen
-para versiones futuras. Como es medio juego, las tablas de finales no cubren ningún nodo (la fila
+jugadas legales: Rust v4 llega a 12 jugadas en 5 s, así que aún queda margen para versiones futuras. Como es medio juego, las tablas de finales no cubren ningún nodo (la fila
 rosa, «Finales de una base de datos», sale a 0).
 
 ## Cómo abrirlo
@@ -24,8 +26,8 @@ en ese fichero y pégalo en Chrome o Firefox.
 
 ## Controles
 
-Las cuatro vistas sueltas son **Red del curso**, **Python**, **Rust v1** y **Rust ampliado**; la
-quinta, **Comparar**, pone dos a la vez (en la cabecera se eligen cuáles). Son los mismos nombres
+Las cinco vistas sueltas son **Red del curso**, **Python**, **Rust v1**, **Rust v2.5** y **Rust v4**;
+la sexta, **Comparar**, pone dos a la vez (al abrirla, las dos últimas versiones) (en la cabecera se eligen cuáles). Son los mismos nombres
 en la cabecera, el selector, el panel y la ayuda.
 
 Barra inferior: botón ▶/❚❚, un deslizador de tiempo con una marca numerada cada vez que el motor
@@ -54,8 +56,9 @@ dos comparten reloj, para que se vea cuál acaba antes.
 | 1 | Red del curso |
 | 2 | Python |
 | 3 | Rust v1 |
-| 4 | Rust ampliado |
-| 5 | Comparar |
+| 4 | Rust v2.5 |
+| 5 | Rust v4 |
+| 6 | Comparar |
 | F | pantalla completa |
 | clic en un nodo | acerca la cámara a sus ramas y atenúa el resto |
 | Esc | cierra la ayuda; si está cerrada, vuelve a todo el árbol |
@@ -74,6 +77,8 @@ daltonismo):
 | verde agua `#3FCBAA` | capturas revisadas a fondo |
 | gris azulado `#46506A` | ya vista por otro camino |
 | amarillo `#F5D547` | prueba de pasar el turno |
+| violeta `#9B7BFF` | valorada de un vistazo (RFP: iba tan bien o tan mal que no miró sus jugadas; solo Rust v4) |
+| lima `#A6E05A` | mirada menos a fondo (LMR: jugada tardía buscada más corta y no hizo falta repetirla; IIR: sin jugada guardada en la tabla, un ply menos; solo Rust v4) |
 | rosa `#E27BD9` | final resuelto con una base de datos |
 | blanco, más grande | fin de partida (mate o tablas) |
 | trazos grises `#7A8499` | jugadas descartadas |
@@ -81,7 +86,7 @@ daltonismo):
 
 Vistas por URL:
 
-- `?vista=curso` (por defecto), `?vista=python`, `?vista=rust`, `?vista=ampliado` o `?vista=comparar`
+- `?vista=curso` (por defecto), `?vista=python`, `?vista=rust`, `?vista=ampliado` (Rust v2.5), `?vista=v4` o `?vista=comparar`
 - `&t=final` para abrir directamente en el estado final
 - `&dur=17.4` para cambiar la duración de la reproducción (en segundos; 17,4 por defecto)
 
@@ -101,12 +106,21 @@ aspiración, historia y jugada de la tabla): profundidad 9; 677.056 posiciones g
 720.787 en la búsqueda completa (2,35 s: no empieza la profundidad 10 porque prevé que no cabe).
 Juega `Cxb5`. 3,3 µs por posición, búsqueda incluida.
 
-**Rust ampliado** (motor del 4 nov., en esta posición mira 2,2 veces más posiciones por segundo que Rust v1 (678.000 frente a 307.000), SEE y modelo reentrenado):
+**Rust v2.5** (motor del 4 nov., commit `57a23aa`; en esta posición mira 2,2 veces más posiciones por segundo que Rust v1 (678.000 frente a 307.000), SEE y modelo reentrenado):
 profundidad 9; 935.218 posiciones grabadas en 1,4 s y 1.565.505 en la búsqueda completa (2,3 s).
 Juega `Cxb5` y su línea sigue la partida (10…cxb5 11.Axb5+). Parecido 0,64; acierto 20 %; 1,5 µs por
 posición.
 
-En las dos de Rust la línea elegida se ve en el árbol hasta la jugada 5: el resto lo saca de la
+**Rust v4** (motor del 10 nov., commit `e3c99c4`: red `net_pst_w32` con acumulador incremental en vez
+del modelo lineal, LMR, RFP e IIR por defecto, quiescencia ordenada por ganancia y tabla de
+transposición por posición): profundidad 10; 1.432.639 posiciones grabadas en 1,5 s y 3.251.559 en
+la búsqueda completa (3,4 s, profundidad 12). Mira unas 960.000 posiciones por segundo, 1,4 veces
+las de Rust v2.5 (678.000), y aun así baja 3 jugadas más en el mismo tiempo: las podas nuevas
+descartan mucho más. Juega `Cxb5`, pero su línea cambia (10…Db4+ 11.Dxb4 Axb4+ 12.c3 cxb5).
+Parecido 0,69; acierto 21 %; 1,0 µs por posición. El árbol grabado se queda en la profundidad 10
+porque el registro frena la búsqueda y el reloj no deja empezar la 11.
+
+En las de Rust la línea elegida se ve en el árbol hasta la jugada 5: el resto lo saca de la
 tabla de transposición, sin volver a abrir esos nodos. «Sin descartar nada habría mirado» va
 aproximado («unos 197 billones de posiciones»; a partir de mil millones la cifra va en palabras):
 se cuenta exacto hasta 5 plies y se extrapola el resto.
@@ -144,13 +158,22 @@ mkdir -p /tmp/motor-25oct && git -C $MOTOR archive 7872011 | tar -x -C /tmp/moto
 MOTOR_SRC=/tmp/motor-25oct/src $PY grabar_rust.py --nombre rust --etiqueta "Rust v1" --fen "$FEN" --presupuesto 5 --nodos 2000000 --salida ../datos/rust.js
 ```
 
-Rust ampliado, motor actual. El motor ya no tiene búsqueda en Python: `motor-trazado-hoy/` es una copia del núcleo
-con el registro añadido y un binario `trazar` que busca como `go movetime`:
+Rust v2.5 (commit `57a23aa`) y Rust v4 (commit `e3c99c4`). El motor ya no tiene búsqueda en
+Python: `motor-trazado-v2.5/` y `motor-trazado-v4/` son copias del núcleo de esos commits con el
+registro añadido (`rust/src/search/trazado.rs`, unas llamadas en `search/node.rs` y el binario
+`rust/src/bin/trazar.rs`, que busca como `go movetime`). La de v4 lleva el `.cargo/config.toml` del
+motor (`target-cpu=x86-64-v3`), como el motor de esa fecha:
 
 ```
-(cd ../motor-trazado-hoy/rust && cargo build --release --bin trazar)
-$PY grabar_rust_hoy.py --nombre ampliado --etiqueta "Rust ampliado" --fen "$FEN" --nodos 3000000 --salida ../datos/ampliado.js
+(cd ../motor-trazado-v2.5/rust && cargo build --release --bin trazar)
+$PY grabar_rust_nucleo.py --motor ../motor-trazado-v2.5 --modelo linear_pst_terms --ficha 57a23aa:src/chess_lab/models/cards/linear_pst_terms.json --nombre ampliado --etiqueta "Rust v2.5" --fen "$FEN" --nodos 3000000 --salida ../datos/ampliado.js
+(cd ../motor-trazado-v4/rust && cargo build --release --bin trazar)
+$PY grabar_rust_nucleo.py --motor ../motor-trazado-v4 --modelo net_pst_w32 --ficha 'e3c99c4:src/chess_lab/models/store/cards/net_pst_w32@e30.json' --nombre v4 --etiqueta "Rust v4" --fen "$FEN" --nodos 3000000 --salida ../datos/v4.js
 ```
+
+Para una versión nueva: `git archive <commit> rust` en `motor-trazado-vN/`, copiar `trazado.rs` y
+`trazar.rs` de la anterior, poner las llamadas en `node.rs`, grabar en `datos/vN.js` y añadir la
+vista en `visor/index.html` y `visor/comparar.js`.
 
 Con millones de nodos, las grabaciones de Rust van en binario (columnas seguidas, gzip y base64)
 y sin FEN: el visor rehace el tablero aplicando las jugadas desde la raíz.
@@ -167,7 +190,7 @@ Ajustes del sistema.
 ## Si la pantalla sale en blanco
 
 - Abre el enlace con Chrome o Firefox.
-- Comprueba que existen los cuatro ficheros de `datos/` (`curso.js`, `python.js`, `rust.js`, `ampliado.js`).
+- Comprueba que existen los cinco ficheros de `datos/` (`curso.js`, `python.js`, `rust.js`, `ampliado.js`, `v4.js`).
 - Si faltan, el visor muestra en el centro un aviso: «No encuentro las grabaciones:
   ejecuta grabar/grabar.py». En ese caso, vuelve a grabar (ver arriba).
 - Si después de volver a grabar se ve la grabación anterior, recarga sin caché (Ctrl+Mayús+R).
