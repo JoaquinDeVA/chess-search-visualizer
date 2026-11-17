@@ -65,8 +65,22 @@ def trazar(fen: str, segundos: float, limite: int, carpeta: Path) -> dict:
     return json.loads(salida)
 
 
+# El motor de v5 da la evaluación en centipeones (±798 = 0,99 / 0,01 de puntuación esperada); el visor,
+# como las demás grabaciones, la espera en 0..1: la puntuación esperada del bando que busca.
+CP_POR_LOGIT = 400 / np.log(10)
+
+
+def a_puntuacion(eval_: np.ndarray) -> np.ndarray:
+    """Pasa la columna `eval` de centipeones a 0..1 (logística); si ya viene en 0..1, no la toca."""
+    if not (np.nanmax(np.abs(eval_), initial=0) > 1):
+        return eval_
+    return (1 / (1 + np.exp(-eval_.astype(np.float64) / CP_POR_LOGIT))).astype(np.float32)
+
+
 def leer_columnas(carpeta: Path) -> dict:
-    return {nombre: np.fromfile(carpeta / f"{nombre}.bin", dtype=tipo) for nombre, tipo in COLUMNAS}
+    nodos = {nombre: np.fromfile(carpeta / f"{nombre}.bin", dtype=tipo) for nombre, tipo in COLUMNAS}
+    nodos["eval"] = a_puntuacion(nodos["eval"])
+    return nodos
 
 
 def empaquetar(nodos: dict) -> dict:
