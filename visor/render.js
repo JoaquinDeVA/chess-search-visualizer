@@ -11,6 +11,19 @@
     alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
   };
 
+  // Primer índice de `ids` (ordenado) con valor >= x.
+  function cota(ids, x) {
+    let a = 0, b = ids.length;
+    while (a < b) { const m = (a + b) >> 1; if (ids[m] < x) a = m + 1; else b = m; }
+    return a;
+  }
+
+  // Instancias (primera, cuántas) de un tramo de `lista` para los nodos globales [desde, hasta).
+  function instancias(t, desde, hasta) {
+    const a = cota(t.ids, desde), b = cota(t.ids, hasta);
+    return [t.inicio + a, b - a];
+  }
+
   // lienzo: <canvas>. Devuelve la interfaz de dibujo; falla si no hay WebGPU.
   async function crear(lienzo) {
     if (!navigator.gpu) throw new Error('Este navegador no tiene WebGPU');
@@ -72,13 +85,6 @@
       return b;
     }
 
-    // Primer índice de `ids` (ordenado) con valor >= x.
-    function cota(ids, x) {
-      let a = 0, b = ids.length;
-      while (a < b) { const m = (a + b) >> 1; if (ids[m] < x) a = m + 1; else b = m; }
-      return a;
-    }
-
     // Sube los datos por nodo global: pos (Float32 x3), meta (Uint32), color (Uint32), padre (Int32), poda y futiles (Float32).
     // Las podas y la línea elegida solo afectan a pocos nodos: se dibujan desde listas ordenadas de esos nodos
     // (un tramo cada una en `lista`) y no sobre los n nodos.
@@ -107,12 +113,6 @@
       gpu.queue.writeBuffer(uniformes, 0, datosU);
     }
     const aDibujar = e => Math.max(0, Math.min(e.cuenta, e.visibles - e.primero));
-
-    // Instancias (primera, cuántas) de un tramo de `lista` para los nodos globales [desde, hasta).
-    function instancias(t, desde, hasta) {
-      const a = cota(t.ids, desde), b = cota(t.ids, hasta);
-      return [t.inicio + a, b - a];
-    }
 
     function dibujar(e) {
       if (!grupo) return;
@@ -185,5 +185,5 @@
     return { subir, dibujar, identificar, terminar, gpu, formato, perdido: gpu.lost };
   }
 
-  window.Render = { crear };
+  window.Render = { crear, cota, instancias };
 })();
