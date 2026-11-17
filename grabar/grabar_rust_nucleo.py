@@ -30,7 +30,7 @@ MOTOR = Path("/path/to/chess-ai-engine")
 
 # orden y tipo de las columnas en el binario (el visor las lee igual)
 COLUMNAS = [("padre", "<i4"), ("jugada", "<u2"), ("ply", "u1"), ("iter", "u1"), ("tipo", "u1"),
-            ("eval", "<f4"), ("t", "<f4"), ("legales", "u1"), ("abiertos", "u1"), ("final", "u1")]
+            ("eval", "<f4"), ("t", "<f4"), ("legales", "u1"), ("abiertos", "u1"), ("final", "u1"), ("futiles", "u1")]
 TIPOS_JS = {"<i4": "i32", "<u2": "u16", "u1": "u8", "<f4": "f32"}
 
 

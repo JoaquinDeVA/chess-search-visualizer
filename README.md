@@ -10,7 +10,7 @@ y se detiene al llegar al final.
 La posición es la de la «partida de la Ópera» (Morphy contra el duque de Brunswick y el conde
 Isouard, París 1858), justo antes de 10.Cxb5, el sacrificio de Morphy:
 `rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10`. Es un medio juego con 43
-jugadas legales: Rust v4 llega a 12 jugadas en 5 s, así que aún queda margen para versiones futuras. Como es medio juego, las tablas de finales no cubren ningún nodo (la fila
+jugadas legales: Rust v4 llega a profundidad 16 en 3 s, así que aún queda margen para versiones futuras. Como es medio juego, las tablas de finales no cubren ningún nodo (la fila
 rosa, «Finales de una base de datos», sale a 0).
 
 ## Cómo abrirlo
@@ -90,6 +90,16 @@ Vistas por URL:
 - `&t=final` para abrir directamente en el estado final
 - `&dur=17.4` para cambiar la duración de la reproducción (en segundos; 17,4 por defecto)
 
+## Paleta y formas del visor WebGPU
+
+Fondo gris carbón `#17181B`. Evaluación en el eje azul (`#4D97FF`, ventaja blancas) – gris (`#B8BDC9`, igualdad) –
+naranja (`#F28C38`, ventaja negras). Los tipos de nodo no caen en ese eje: quiescencia magenta `#D048C0`, tabla de
+transposición cian oscuro `#2A8C99`, terminal blanco hueso `#E9E6DC` (cuadrado), movimiento nulo amarillo `#F5D547` y RFP
+violeta `#9B7BFF` (rombos), reducidas verde `#A6E05A`, finales de tablas coral `#E5484D`. Tabla de transposición: anillo.
+La variante principal lleva aristas blancas gruesas; cada poda, un triángulo invertido gris pizarra y, si la saltó la
+futility, lavanda (`#C4B5FD`). El registro lleva la columna `futiles` (jugadas saltadas por futility en cada nodo, la
+cuenta de `podas` incluye todas). Definido en `visor/paleta.js` y `visor/shaders.wgsl.js`.
+
 ## Cifras de las grabaciones
 
 **Red del curso** (`cnn_resnet`, como el bot de diciembre: sin quiescencia, sin libro ni tablas):
@@ -111,12 +121,13 @@ profundidad 9; 935.218 posiciones grabadas en 1,4 s y 1.565.505 en la búsqueda 
 Juega `Cxb5` y su línea sigue la partida (10…cxb5 11.Axb5+). Parecido 0,64; acierto 20 %; 1,5 µs por
 posición.
 
-**Rust v4** (motor del 10 nov., commit `e3c99c4`: red `net_pst_w32` con acumulador incremental en vez
-del modelo lineal, LMR, RFP e IIR por defecto, quiescencia ordenada por ganancia y tabla de
-transposición por posición): profundidad 10; 1.432.639 posiciones grabadas en 1,5 s y 3.251.559 en
-la búsqueda completa (3,4 s, profundidad 12). Mira unas 960.000 posiciones por segundo, 1,4 veces
-las de Rust v2.5 (678.000), y aun así baja 3 jugadas más en el mismo tiempo: las podas nuevas
-descartan mucho más. Juega `Cxb5`, pero su línea cambia (10…Db4+ 11.Dxb4 Axb4+ 12.c3 cxb5).
+**Rust v4** (motor de HEAD, commit `968e47d`: red `net_pst_threats_w64_both` con acumulador
+incremental, LMR, RFP, IIR y quiescencia ordenada por ganancia; tabla de transposición por posición):
+grabado con `grabar_rust_nucleo.py` sobre `motor-trazado-v5/` (copia de HEAD con el registro añadido).
+Profundidad 14; 1.141.349 posiciones grabadas en 0,88 s y, sin registro, 3.890.511 nodos en 3,01 s
+hasta la profundidad 16 (unos 1,29 millones de nodos por segundo). Juega `Nxb5` y su línea es
+`c3b5 e7b4 b3b4 f8b4 c2c3 c6b5 c4b5 e8e7 c3b4 a7a6 g5f6 g7f6 b5a4 a6a5`. La comparación de velocidad
+con Rust v2.5 de esta sección es la medida con el motor anterior: no se ha vuelto a medir.
 Parecido 0,69; acierto 21 %; 1,0 µs por posición. El árbol grabado se queda en la profundidad 10
 porque el registro frena la búsqueda y el reloj no deja empezar la 11.
 
@@ -158,8 +169,8 @@ mkdir -p /tmp/motor-25oct && git -C $MOTOR archive 7872011 | tar -x -C /tmp/moto
 MOTOR_SRC=/tmp/motor-25oct/src $PY grabar_rust.py --nombre rust --etiqueta "Rust v1" --fen "$FEN" --presupuesto 5 --nodos 2000000 --salida ../datos/rust.js
 ```
 
-Rust v2.5 (commit `57a23aa`) y Rust v4 (commit `e3c99c4`). El motor ya no tiene búsqueda en
-Python: `motor-trazado-v2.5/` y `motor-trazado-v4/` son copias del núcleo de esos commits con el
+Rust v2.5 (commit `57a23aa`) y Rust v4 (commit `968e47d`). El motor ya no tiene búsqueda en
+Python: `motor-trazado-v2.5/` y `motor-trazado-v5/` son copias del núcleo de esos commits con el
 registro añadido (`rust/src/search/trazado.rs`, unas llamadas en `search/node.rs` y el binario
 `rust/src/bin/trazar.rs`, que busca como `go movetime`). La de v4 lleva el `.cargo/config.toml` del
 motor (`target-cpu=x86-64-v3`), como el motor de esa fecha:
@@ -167,8 +178,8 @@ motor (`target-cpu=x86-64-v3`), como el motor de esa fecha:
 ```
 (cd ../motor-trazado-v2.5/rust && cargo build --release --bin trazar)
 $PY grabar_rust_nucleo.py --motor ../motor-trazado-v2.5 --modelo linear_pst_terms --ficha 57a23aa:src/chess_lab/models/cards/linear_pst_terms.json --nombre ampliado --etiqueta "Rust v2.5" --fen "$FEN" --nodos 3000000 --salida ../datos/ampliado.js
-(cd ../motor-trazado-v4/rust && cargo build --release --bin trazar)
-$PY grabar_rust_nucleo.py --motor ../motor-trazado-v4 --modelo net_pst_w32 --ficha 'e3c99c4:src/chess_lab/models/store/cards/net_pst_w32@e30.json' --nombre v4 --etiqueta "Rust v4" --fen "$FEN" --nodos 3000000 --salida ../datos/v4.js
+(cd ../motor-trazado-v5/rust && cargo build --release --bin trazar)
+$PY grabar_rust_nucleo.py --motor ../motor-trazado-v5 --modelo net_pst_threats_w64_both --ficha '968e47d:src/chess_lab/models/store/cards/net_pst_threats_w64_both@e30.json' --nombre v4 --etiqueta "Rust v4" --fen "$FEN" --nodos 3000000 --salida ../datos/v4.js
 ```
 
 Para una versión nueva: `git archive <commit> rust` en `motor-trazado-vN/`, copiar `trazado.rs` y
