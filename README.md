@@ -122,7 +122,7 @@ transposición cian oscuro `#2A8C99`, terminal blanco hueso `#D8D2BF` (cuadrado)
 violeta `#8F6BFF` (rombos), reducidas verde `#6FD08C`, finales de tablas coral `#E5484D`. Tabla de transposición: anillo.
 Los bordes de los nodos se suavizan 1 px en el shader (cobertura por distancia al borde) y los tamaños en píxeles (mínimo, máximo, triángulos, línea) se multiplican por `devicePixelRatio` (tope 2). Con dpr 2 el lienzo tiene 4 veces los píxeles: medido 20 ms de GPU por fotograma frente a 12 ms con dpr 1 (mismo equipo y carga, 17 nov.). La línea elegida lleva aristas blancas gruesas con un contorno oscuro que las separa de los nodos; cada poda, un triángulo invertido gris pizarra y, si la saltó la
 futility, lavanda (`#C4B5FC`). El registro lleva la columna `futiles` (jugadas saltadas por futility en cada nodo, la
-cuenta de `podas` las incluye salvo en los nodos que la búsqueda repite: cada hijo se busca hasta 3 veces —reducida, ventana nula y ventana completa— sobre el mismo nodo del registro, y `abiertos` y `futiles` suman las visitas mientras `legales` no; en 27 de los 1,14 M nodos de v4 resulta `futiles` > `legales` − `abiertos`). Definido en `visor/paleta.js` y `visor/shaders.wgsl.js`.
+cuenta de `podas` las incluye salvo en los nodos que la búsqueda repite: cada hijo se busca hasta 3 veces —reducida, ventana nula y ventana completa— sobre el mismo nodo del registro, y `abiertos` y `futiles` suman las visitas mientras `legales` no; en 387 de los 1,14 M nodos de v4 (`datos/v4.js`, comparando columna a columna) resulta `futiles` > `legales` − `abiertos`). Definido en `visor/paleta.js` y `visor/shaders.wgsl.js`.
 
 ## Cifras de las grabaciones
 
