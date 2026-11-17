@@ -89,7 +89,7 @@
       else if (c.tipo[i] === 5 || c.tipo[i] === 7) r.cortas++;
       if (c.final && c.final[i]) r.finales++;
       if (c.abiertos[i] > 0) r.podas += Math.max(0, c.legales[i] - c.abiertos[i]);
-      if (c.futiles) r.futiles += c.futiles[i];   // las podas por futility, ya incluidas en `podas`
+      if (c.futiles) r.futiles += c.futiles[i];   // las podas por futility (suman las re-búsquedas del nodo; `podas` puede quedar por debajo en unos pocos)
     }
     cache.hasta = hasta;
     r.iteracion = hasta > 0 ? c.iter[hasta - 1] : 0;
