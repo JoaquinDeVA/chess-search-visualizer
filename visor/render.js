@@ -54,7 +54,7 @@
     const pPodas = pipeline('vsPoda', 'fsLinea', 'line-list', mezcla);
     const pPodasFut = pipeline('vsPoda', 'fsLinea', 'line-list', mezcla, {}, { futil: 1 });
     const pLinea = pipeline('vsLinea', 'fsLinea', 'triangle-list', mezcla);
-    const pHalo = pipeline('vsLinea', 'fsLinea', 'triangle-list', mezcla, {}, { halo: 1 });
+    const pHalo = pipeline('vsLinea', 'fsResplandor', 'triangle-list', mezcla, {}, { halo: 1 });
     const pTriPoda = pipeline('vsPodaTri', 'fsLinea', 'triangle-list', mezcla);
     const pTriFut = pipeline('vsPodaTri', 'fsLinea', 'triangle-list', mezcla, {}, { futil: 1 });
     // sin profundidad: como en el pase principal, el último nodo dibujado queda encima y es el que se elige

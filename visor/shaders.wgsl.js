@@ -26,7 +26,7 @@ struct U {
 @group(0) @binding(7) var<storage, read> lista: array<u32>;     // nodos con poda por futility, con otra poda y de la línea (cada tramo, ordenado)
 
 override futil: u32 = 0u;   // 1: dibuja las podas por futility; 0: las demás (cortes beta)
-override halo: u32 = 0u;    // 1: dibuja el contorno oscuro de la línea elegida (más ancho, debajo de la blanca)
+override halo: u32 = 0u;    // 1: dibuja el resplandor claro de la línea elegida (más ancho, debajo de la blanca)
 
 const FONDO = vec3f(0.090, 0.094, 0.106);   // gris carbón #17181B (el mismo que render.js y render.html)
 const APAGADO = 0.85;
@@ -135,7 +135,7 @@ fn distancia(uv: vec2f, tipo: u32) -> f32 {
 }
 
 // ---- aristas (padre -> nodo) y podas (segmento hacia fuera): dos vértices por instancia
-struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
+struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f, @location(1) t: f32 };   // t: posición a lo ancho (−1..1), solo la usa el resplandor
 
 @vertex fn vsArista(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SalidaLinea {
   var o: SalidaLinea;
@@ -146,7 +146,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   if (fuera2(ca, cb)) { o.p = FUERA; return o; }
   o.p = select(cb, ca, v == 0u);
   // jerarquía de lejos: las aristas cercanas a la raíz mandan y las profundas (millones) quedan de fondo
-  o.c = vec4f(atenuar(vec3f(0.5, 0.54, 0.62), i), 0.9 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11) * u.fundido);
+  o.c = vec4f(atenuar(vec3f(0.5, 0.54, 0.62), i), 0.93 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11) * u.fundido);
   return o;
 }
 
@@ -181,12 +181,13 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   if (ca.w <= 1e-4 || cb.w <= 1e-4 || fuera2(ca, cb)) { o.p = FUERA; return o; }
   let a = ca.xy / ca.w; let b = cb.xy / cb.w;
   let dir = normalize((b - a) * u.pantalla + vec2f(1e-6, 0.0));
-  let ancho = (1.5 + select(0.0, 1.5, halo == 1u)) * u.dpr;   // 1,5 px a cada lado; el contorno, 1,5 px más
+  let ancho = (1.5 + select(0.0, 5.0, halo == 1u)) * u.dpr;   // 1,5 px a cada lado; el resplandor, 5 px más
   let lado = vec2f(-dir.y, dir.x) * q[v].y * ancho * 2.0 / u.pantalla;
   let base = mix(a, b, q[v].x) + lado;
   let z = mix(ca.z / ca.w, cb.z / cb.w, q[v].x);
   o.p = vec4f(base, z, 1.0);
-  o.c = select(vec4f(atenuar(vec3f(0.95, 0.95, 0.93), i), u.fundido), vec4f(atenuar(FONDO * 0.5, i), 0.85 * u.fundido), halo == 1u);
+  o.c = select(vec4f(atenuar(vec3f(0.95, 0.95, 0.93), i), u.fundido), vec4f(atenuar(vec3f(1.0, 0.97, 0.85), i), 0.6 * u.fundido), halo == 1u);
+  o.t = q[v].y;
   return o;
 }
 
@@ -212,6 +213,8 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
 }
 
 @fragment fn fsLinea(e: SalidaLinea) -> @location(0) vec4f { return e.c; }
+// resplandor: opacidad máxima en el eje de la línea y cae a 0 en el borde
+@fragment fn fsResplandor(e: SalidaLinea) -> @location(0) vec4f { let k = 1.0 - abs(e.t); return vec4f(e.c.rgb, e.c.a * k * k); }
 `;
 
   window.Shaders = { WGSL };
