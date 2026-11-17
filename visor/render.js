@@ -131,8 +131,9 @@
         pase.setPipeline(pPodasFut); pase.draw(2, fc, 0, f0);
         pase.setPipeline(pTriPoda); pase.draw(3, nc, 0, n0);
         pase.setPipeline(pTriFut); pase.draw(3, fc, 0, f0);
-        if (e.linea !== false) { pase.setPipeline(pHalo); pase.draw(6, lc, 0, l0); pase.setPipeline(pLinea); pase.draw(6, lc, 0, l0); }
         pase.setPipeline(pNodos); pase.draw(4, n, 0, e.primero);
+        // la línea elegida va la última: encima de los nodos, que de lejos la taparían
+        if (e.linea !== false) { pase.setPipeline(pHalo); pase.draw(6, lc, 0, l0); pase.setPipeline(pLinea); pase.draw(6, lc, 0, l0); }
       }
       pase.end();
       gpu.queue.submit([enc.finish()]);

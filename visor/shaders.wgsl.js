@@ -92,7 +92,12 @@ fn distancia(uv: vec2f, tipo: u32) -> f32 {
   // radio en píxeles: tamaño del mundo proyectado, con mínimo
   // tamaño mínimo mayor para las formas que se distinguen por el contorno (anillo, cuadrado, rombo); máximo para la raíz
   let forma = o.tipo == 2u || o.tipo == 3u || o.tipo == 4u || o.tipo == 6u;
-  let px = clamp(radio(datosNodo[i]) * u.vp[1][1] * u.pantalla.y * 0.5 / max(clip.w, 1e-4), select(u.pxMin, 2.0 * u.pxMin, forma) * 0.5, 14.0 * u.dpr);
+  let real = radio(datosNodo[i]) * u.vp[1][1] * u.pantalla.y * 0.5 / max(clip.w, 1e-4);
+  let minimo = select(u.pxMin, 2.0 * u.pxMin, forma) * 0.5;
+  let px = clamp(real, minimo, 14.0 * u.dpr);
+  // lo que el mínimo agranda se compensa con transparencia (misma tinta que el tamaño real): de lejos, un millón
+  // de puntos opacos se funden en una masa saturada
+  let tenue = clamp((real / minimo) * (real / minimo), select(0.12, 0.3, forma), 1.0);
   let esc = select(1.0, 1.3, o.tipo == 4u || o.tipo == 6u);   // el rombo se dibuja en un cuadrado mayor para no recortar sus puntas
   // el cuadrado lleva 1 px de margen para el borde suavizado: uv llega a ±(1 + 1/s)
   let s = px * esc;
@@ -105,7 +110,7 @@ fn distancia(uv: vec2f, tipo: u32) -> f32 {
   o.p = clip;
   o.uv = q[v] * marco;
   o.s = s;
-  o.c = vec4f(atenuar(unpack4x8unorm(color[i]).rgb, i), u.fundido);
+  o.c = vec4f(atenuar(unpack4x8unorm(color[i]).rgb, i), u.fundido * tenue);
   return o;
 }
 
