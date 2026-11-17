@@ -67,7 +67,7 @@
       '<div class="fila nula"><span><i class="muestra m-nula"></i>Pruebas de pasar el turno</span><b data-k="nulas"></b></div>' +
       '<div class="fila"><span><i class="muestra m-rfp"></i>Valoradas de un vistazo</span><b data-k="rfp"></b></div>' +
       '<div class="fila"><span><i class="muestra m-corta"></i>Miradas menos a fondo</span><b data-k="cortas"></b></div>' +
-      '<div class="pie">Sin descartar nada habría mirado <b data-k="sinpoda"></b> posiciones</div>' +
+      '<div class="pie" style="display:none">Sin descartar nada habría mirado <b data-k="sinpoda"></b> posiciones</div>' +
       '<div class="pie completa" data-k="completa"></div>' +
       '<div class="juega"><i class="muestra m-linea"></i><span data-k="juega"></span></div>';
     const q = k => raiz.querySelector('[data-k="' + k + '"]');
