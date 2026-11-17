@@ -26,17 +26,18 @@
       camara.encuadrar(pos.subarray(3 * ultima.primero, 3 * (ultima.ultimo + 1)));
     };
     ajustarCamara();
-    window.addEventListener('resize', ajustarCamara);
+    window.addEventListener('resize', () => { ajustarCamara(); pedir(); });
 
     const rango = () => iters.find(i => i.profundidad === estado.get('iteracion'));
     let fundido = 1;
-    estado.suscribir('iteracion', () => { fundido = 0; });
+    estado.suscribir('iteracion', () => { fundido = 0; pedir(); });
+    estado.suscribir('foco', () => pedir());
     const uniformes = () => {
       const r = rango(), f = estado.get('foco');
       let foco1 = -1;
       if (f >= 0) { foco1 = f + 1; while (foco1 <= r.ultimo && c.ply[foco1] > c.ply[f]) foco1++; }
       return { vp: camara.matriz(), primero: r.primero, cuenta: r.ultimo - r.primero + 1, visibles: r.ultimo + 1,
-               plyMax: 99, foco0: f, foco1, fundido };
+               plyMax: 99, foco0: f, foco1, fundido, corte: camara.corte() };
     };
 
     // ratón: arrastrar gira, mayús o botón derecho desplaza, rueda acerca, clic enfoca
@@ -48,6 +49,7 @@
       arrastre.x = e.clientX; arrastre.y = e.clientY; arrastre.movido += Math.abs(dx) + Math.abs(dy);
       if (arrastre.mover) camara.desplazar(-2 * dx / lienzo.clientWidth, 2 * dy / lienzo.clientHeight);
       else camara.orbitar(-dx * 0.005, dy * 0.005);
+      pedir();
     });
     lienzo.addEventListener('pointerup', async e => {
       const clic = arrastre && arrastre.movido < 4; arrastre = null;
@@ -56,27 +58,32 @@
       if (g >= 0) estado.enfocar(g); else estado.desenfocar();
     });
     lienzo.addEventListener('contextmenu', e => e.preventDefault());
-    lienzo.addEventListener('wheel', e => { camara.acercar(Math.exp(e.deltaY * 0.001)); e.preventDefault(); }, { passive: false });
+    lienzo.addEventListener('wheel', e => { camara.acercar(Math.exp(e.deltaY * 0.001)); pedir(); e.preventDefault(); }, { passive: false });
     window.addEventListener('keydown', e => {
       if (e.key === 'ArrowRight') estado.iteracion(estado.get('iteracion') + 1);
       if (e.key === 'ArrowLeft') estado.iteracion(estado.get('iteracion') - 1);
       if (e.key === 'Escape') estado.desenfocar();
     });
 
-    let previo = performance.now(), fps = 0, accion = null;
+    // Se dibuja solo cuando algo cambia (cámara, iteración, foco, fundido o una medición): en reposo no hay
+    // fotogramas ni trabajo de CPU. pedir() pide uno; el bucle sigue solo mientras haya animación.
+    let previo = performance.now(), fps = 0, accion = null, pendiente = false;
     const tiempos = [];
+    function pedir() { if (!pendiente) { pendiente = true; requestAnimationFrame(cuadro); } }
     function cuadro(ahora) {
-      const dt = (ahora - previo) / 1000; previo = ahora;
+      pendiente = false;
+      const dt = Math.min(0.1, (ahora - previo) / 1000); previo = ahora;
       tiempos.push(dt * 1000); if (tiempos.length > 120) tiempos.shift();
       fundido = Math.min(1, fundido + dt / 0.4);
       if (accion) accion(ahora);
       if (!window.prueba.pausa) render.dibujar(uniformes());
+      const sigue = fundido < 1 || accion !== null;
       fps = 1000 / (tiempos.reduce((a, b) => a + b, 0) / tiempos.length);
       info.textContent = `v4: ${n.toLocaleString()} nodos · iteración ${estado.get('iteracion')}/${iters.length}` +
-        ` · ${fps.toFixed(0)} fps · preparación ${tPrep.toFixed(0)} ms\n← → iteración · clic enfoca · Esc suelta · arrastrar gira · mayús desplaza · rueda acerca`;
-      requestAnimationFrame(cuadro);
+        ` · ${sigue ? fps.toFixed(0) + ' fps' : 'en reposo'} · preparación ${tPrep.toFixed(0)} ms\n← → iteración · clic enfoca · Esc suelta · arrastrar gira · mayús desplaza · rueda acerca`;
+      if (sigue) pedir();
     }
-    requestAnimationFrame(cuadro);
+    pedir();
 
     // Mide s segundos recorriendo iteraciones cada 120 ms y cambiando de foco cada 200 ms; devuelve fps medios,
     // peor fotograma y fotogramas por encima de 20 ms.
@@ -90,6 +97,7 @@
       },
       medir: s => new Promise(res => {
         const ts = [], ini = performance.now(); let ultimaIt = 0, ultimoFoco = 0, k = 0;
+        pedir();
         accion = ahora => {
           if (ahora - ultimaIt > 120) { ultimaIt = ahora; estado.iteracion(1 + (k++ % iters.length)); }
           if (ahora - ultimoFoco > 200) {

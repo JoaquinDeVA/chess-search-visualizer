@@ -16,7 +16,7 @@
   }
 
   function crear({ fov = 45, aspecto = 1, cerca = 0.1, lejos = 4000 } = {}) {
-    const cam = { fov, aspecto, cerca, lejos, objetivo: [0, 0, 0], yaw: 0.5, pitch: 0.4, dist: 50 };
+    const cam = { fov, aspecto, cerca, lejos, objetivo: [0, 0, 0], yaw: 0.5, pitch: 0.4, dist: 50, radio: 0, dist0: 50 };
 
     cam.posicion = () => {
       const cp = Math.cos(cam.pitch);
@@ -92,7 +92,13 @@
       const medio = Math.min(cam.fov * Math.PI / 360, Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspecto));
       cam.dist = Math.sqrt(r2) / Math.sin(medio) / margen;
       cam.lejos = Math.max(cam.lejos, cam.dist * 4);
+      cam.radio = Math.sqrt(r2); cam.dist0 = cam.dist;
     };
+
+    // Profundidad máxima (distancia a lo largo de la mirada) que se dibuja. Con el árbol entero a la vista
+    // llega al fondo; al acercarse, el grosor detrás del objetivo se reduce en proporción y la parte de
+    // atrás deja de dibujarse. Sin encuadre previo, sin corte.
+    cam.corte = () => cam.radio > 0 ? cam.dist + cam.radio * Math.min(1, cam.dist / cam.dist0) : Infinity;
 
     return cam;
   }

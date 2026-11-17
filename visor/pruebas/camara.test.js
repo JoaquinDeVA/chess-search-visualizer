@@ -44,3 +44,15 @@ test('desplazar mueve el objetivo en el plano de la pantalla', () => {
   c.desplazar(0.5, 0);   // arrastrar a la derecha mueve la escena a la derecha: el objetivo, a la izquierda
   assert.ok(c.objetivo[0] < 0 && Math.abs(c.objetivo[1]) < 1e-9 && Math.abs(c.objetivo[2]) < 1e-9);
 });
+
+test('corte: sin encuadre no hay corte; al acercarse se reduce el grosor visible detrás del objetivo', () => {
+  const c = Camara.crear();
+  assert.strictEqual(c.corte(), Infinity);
+  c.encuadrar(new Float32Array([-40, 0, 0, 40, 0, 0, 0, 30, 0]));
+  const lejos = c.corte() - c.dist, d0 = c.dist;
+  assert.ok(Math.abs(lejos - c.radio) < 1e-6);   // con todo el árbol a la vista llega al fondo
+  c.dist = d0 / 4;
+  assert.ok(Math.abs(c.corte() - c.dist - c.radio / 4) < 1e-6);
+  c.dist = d0 * 2;
+  assert.ok(Math.abs(c.corte() - c.dist - c.radio) < 1e-6);   // alejarse no engrosa más allá del árbol
+});
