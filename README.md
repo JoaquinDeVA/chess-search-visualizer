@@ -106,7 +106,7 @@ Comando: servir `demo/` con `python3 -m http.server` (en `demo/`), abrir `http:/
 en la consola `await window.prueba.medir(8)`. Cambia de iteración cada 120 ms y de foco cada 200 ms. Resultado (portátil con GPU AMD,
 fase 3 del plan): 60,0 fps (el límite del monitor), 479 fotogramas, 0 por encima de 20 ms. Sin esperar al refresco, `await window.prueba.gpu(20)`
 da ≈ 13 ms de GPU por fotograma tras el recorte y las listas de podas (≈ 22 ms antes; varía con la carga del equipo). Preparación en CPU ≈ 400 ms.
-El visor completo (`index.html`) no se ha medido con rAF en esta sesión: el Chrome usado iba a ≈ 1 fps de rAF, y su render es el mismo.
+Visor completo (`index.html?vista=v4&t=final`, lienzo 1921×909, 17 nov.): en la consola, `await window.visor.medirGpu(40, true)` dibuja 40 veces la última iteración (1,14 M nodos) cambiando de foco y esperando a la GPU → 10,7 ms por fotograma (techo ≈ 93 fps); `await window.visor.medirGpu(40)`, recorriendo además las 14 iteraciones → 3,8 ms de media. Es tiempo de GPU, no fps de pantalla: el Chrome de la sesión daba ≈ 1 fps de rAF, así que los fps con rAF siguen sin medirse en el visor completo.
 
 ## Paleta y formas del visor WebGPU
 

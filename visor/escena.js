@@ -210,6 +210,23 @@
         return render.identificar(uniformes(), x, y);
       },
 
+      // Medida de la GPU (ms por fotograma) sin depender de requestAnimationFrame: cambia de iteración y de foco
+      // y dibuja k veces esperando a la GPU; deja el estado como estaba. fija: no cambia de iteración (peor caso: la última).
+      async medirGpu(k, fija) {
+        const it0 = estado.get('iteracion'), f0 = estado.get('foco');
+        const t = performance.now();
+        for (let i = 0; i < k; i++) {
+          if (!fija) estado.iteracion(1 + (i % ultima.profundidad));
+          const r = rango();
+          estado.enfocar(r.primero + Math.floor(Math.random() * (r.ultimo - r.primero + 1)));
+          render.dibujar(uniformes());
+          await render.terminar();
+        }
+        const ms = (performance.now() - t) / k;
+        estado.iteracion(it0); if (f0 >= 0) estado.enfocar(f0); else estado.desenfocar();
+        return ms;
+      },
+
       // Avanza fundido y vuelo dt segundos y dibuja.
       actualizar(dt) {
         if (!render) return;
