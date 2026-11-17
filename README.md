@@ -142,12 +142,12 @@ posición.
 **Rust v4** (motor de HEAD, commit `968e47d`: red `net_pst_threats_w64_both` con acumulador
 incremental, LMR, RFP, IIR y quiescencia ordenada por ganancia; tabla de transposición por posición):
 grabado con `grabar_rust_nucleo.py` sobre `motor-trazado-v5/` (copia de HEAD con el registro añadido).
-Profundidad 14; 1.141.349 posiciones grabadas en 0,88 s y, sin registro, 3.890.511 nodos en 3,01 s
-hasta la profundidad 16 (unos 1,29 millones de nodos por segundo). Juega `Nxb5` y su línea es
+Profundidad 14; 1.141.349 posiciones grabadas en 0,95 s y, sin registro, 3.890.511 nodos en 3,24 s
+hasta la profundidad 16 (unos 1,2 millones de nodos por segundo). Juega `Nxb5` y su línea es
 `c3b5 e7b4 b3b4 f8b4 c2c3 c6b5 c4b5 e8e7 c3b4 a7a6 g5f6 g7f6 b5a4 a6a5`. La comparación de velocidad
 con Rust v2.5 de esta sección es la medida con el motor anterior: no se ha vuelto a medir.
-Parecido 0,69; acierto 21 %; 1,0 µs por posición. El árbol grabado se queda en la profundidad 10
-porque el registro frena la búsqueda y el reloj no deja empezar la 11.
+Parecido 0,75; acierto 25 %; 0,8 µs por posición (`datos/v4.js`, `meta.precision`). El árbol grabado llega a la
+profundidad 14 y la búsqueda completa sin registro, a la 16.
 
 En las de Rust la línea elegida se ve en el árbol hasta la jugada 5: el resto lo saca de la
 tabla de transposición, sin volver a abrir esos nodos. «Sin descartar nada habría mirado» va
