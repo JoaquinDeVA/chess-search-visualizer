@@ -26,7 +26,7 @@ struct U {
 @group(0) @binding(7) var<storage, read> lista: array<u32>;     // nodos con poda por futility, con otra poda y de la línea (cada tramo, ordenado)
 
 override futil: u32 = 0u;   // 1: dibuja las podas por futility; 0: las demás (cortes beta)
-override halo: u32 = 0u;    // 1: dibuja el contorno oscuro de la línea principal (más ancho, debajo de la blanca)
+override halo: u32 = 0u;    // 1: dibuja el contorno oscuro de la línea elegida (más ancho, debajo de la blanca)
 
 const FONDO = vec3f(0.090, 0.094, 0.106);   // gris carbón #17181B (el mismo que render.js y render.html)
 const APAGADO = 0.85;
@@ -154,7 +154,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   return o;
 }
 
-// variante principal: arista gruesa blanca (cuadrado entre el padre y el nodo, de ancho fijo en píxeles)
+// línea elegida: arista gruesa blanca (cuadrado entre el padre y el nodo, de ancho fijo en píxeles)
 @vertex fn vsLinea(@builtin(vertex_index) v: u32, @builtin(instance_index) k: u32) -> SalidaLinea {
   var q = array<vec2f, 6>(vec2f(0, -1), vec2f(1, -1), vec2f(1, 1), vec2f(0, -1), vec2f(1, 1), vec2f(0, 1));
   var o: SalidaLinea;

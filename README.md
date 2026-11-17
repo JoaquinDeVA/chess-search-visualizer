@@ -70,9 +70,9 @@ dos comparten reloj, para que se vea cuál acaba antes.
 | arrastrar / mayús + arrastrar o botón derecho / rueda | gira / desplaza / acerca hacia el cursor |
 | Inicio o 0 | reencuadra el árbol |
 | Esc | cierra la ayuda; si está cerrada, vuelve a todo el árbol |
-| ↓ / ↑ | recorre la jugada elegida paso a paso |
+| ↓ / ↑ | recorre la línea elegida paso a paso |
 | C | cámara automática, sí o no |
-| L | muestra u oculta la jugada elegida (se enciende sola al final) |
+| L | muestra u oculta la línea elegida (se enciende sola al final) |
 | H | abre o cierra la ayuda |
 
 Colores del árbol (los mismos en el panel y en la ayuda; el eje azul-naranja se distingue con
@@ -81,7 +81,7 @@ daltonismo):
 | Color y forma | Qué es |
 |---|---|
 | azul `#4D97FF` → gris `#B8BDC9` → naranja `#F28C38`, disco | cómo ve la posición: mejor para blancas, igualada, mejor para negras |
-| gris azulado `#6A7690` | posición que abre para mirar más allá (sin evaluación propia) |
+| gris azulado `#6A7690` | posición que abre para mirar más allá (sin valoración propia) |
 | magenta `#D048C0` | capturas revisadas a fondo (quiescencia) |
 | anillo cian oscuro `#2A8C99` | ya vista por otro camino (tabla de transposición) |
 | rombo amarillo `#F5D547` | prueba de pasar el turno |
@@ -91,7 +91,7 @@ daltonismo):
 | cuadrado blanco hueso `#D8D2BF` | fin de partida (mate o tablas) |
 | triángulo invertido gris `#7A8499` | jugada descartada |
 | triángulo invertido lavanda `#C4B5FC` | jugada saltada sin mirar (futility; solo Rust v4) |
-| arista blanca gruesa | la jugada elegida y lo que espera después |
+| arista blanca gruesa | la línea elegida: la jugada que juega y lo que espera después |
 
 Vistas por URL:
 
@@ -101,10 +101,10 @@ Vistas por URL:
 
 ## Arquitectura del visor
 
-Capas que dependen en este orden, nunca al revés: `datos.js` / `arbol.js` (decodifican las grabaciones, índice de hijos, línea principal) → `estado.js` (vista, iteración, foco, suscripciones; sin DOM ni GPU) → `camara.js`, `paleta.js`, `shaders.wgsl.js`, `render.js` (WebGPU en bruto; el único que toca la GPU) → `escena.js` (une lienzo, render, cámara y estado de una grabación) → `panel.js`, `comparar.js`, `index.html` (UI: panel, barra, ayuda, teclas). Scripts clásicos, sin módulos ni three.js. Sin WebGPU el visor muestra un aviso legible. `visor/render.html` + `banco.js` es el banco de medida del render.
+Capas que dependen en este orden, nunca al revés: `datos.js` / `arbol.js` (decodifican las grabaciones, índice de hijos, línea elegida) → `estado.js` (vista, iteración, foco, suscripciones; sin DOM ni GPU) → `camara.js`, `paleta.js`, `shaders.wgsl.js`, `render.js` (WebGPU en bruto; el único que toca la GPU) → `escena.js` (une lienzo, render, cámara y estado de una grabación) → `panel.js`, `comparar.js`, `index.html` (UI: panel, barra, ayuda, teclas). Scripts clásicos, sin módulos ni three.js. Sin WebGPU el visor muestra un aviso legible. `visor/render.html` + `banco.js` es el banco de medida del render.
 
 ## Render bajo demanda y recorte (visor WebGPU)
-`comparar.js` (y el banco `visor/banco.js`) solo dibuja cuando cambia algo (cámara, iteración, foco o fundido); en reposo no pide fotogramas y el HUD pone «en reposo». `camara.corte()` recorta en el shader lo que queda detrás del objetivo al acercarse (grosor proporcional a `dist/dist0`). Las podas y la línea principal se dibujan desde listas ordenadas de los nodos afectados (`render.js`, `subir`), no sobre los 1,14 M. Medido en Chrome con `prueba.gpu(10)`: la espera por fotograma es ≈ 28 ms con el pase vacío y el dibujo suma ≈ 10 ms (aristas 6, nodos 4,5); el recorte ahorra 0–3 ms, no más.
+`comparar.js` (y el banco `visor/banco.js`) solo dibuja cuando cambia algo (cámara, iteración, foco o fundido); en reposo no pide fotogramas y el HUD pone «en reposo». `camara.corte()` recorta en el shader lo que queda detrás del objetivo al acercarse (grosor proporcional a `dist/dist0`). Las podas y la línea elegida se dibujan desde listas ordenadas de los nodos afectados (`render.js`, `subir`), no sobre los 1,14 M. Medido en Chrome con `prueba.gpu(10)`: la espera por fotograma es ≈ 28 ms con el pase vacío y el dibujo suma ≈ 10 ms (aristas 6, nodos 4,5); el recorte ahorra 0–3 ms, no más.
 
 ## Rendimiento medido (v4, 1,14 M nodos)
 
@@ -116,11 +116,11 @@ Visor completo (`index.html?vista=v4&t=final`, lienzo 1921×909, 17 nov.): en la
 
 ## Paleta y formas del visor WebGPU
 
-Fondo gris carbón `#17181B`. Evaluación en el eje azul (`#4D97FF`, ventaja blancas) – gris (`#B8BDC9`, igualdad) –
+Fondo gris carbón `#17181B`. Valoración en el eje azul (`#4D97FF`, ventaja blancas) – gris (`#B8BDC9`, igualdad) –
 naranja (`#F28C38`, ventaja negras). Los tipos de nodo no caen en ese eje: quiescencia magenta `#D048C0`, tabla de
 transposición cian oscuro `#2A8C99`, terminal blanco hueso `#D8D2BF` (cuadrado), movimiento nulo amarillo `#F5D547` y RFP
 violeta `#8F6BFF` (rombos), reducidas verde `#6FD08C`, finales de tablas coral `#E5484D`. Tabla de transposición: anillo.
-Los bordes de los nodos se suavizan 1 px en el shader (cobertura por distancia al borde) y los tamaños en píxeles (mínimo, máximo, triángulos, línea) se multiplican por `devicePixelRatio` (tope 2). Con dpr 2 el lienzo tiene 4 veces los píxeles: medido 20 ms de GPU por fotograma frente a 12 ms con dpr 1 (mismo equipo y carga, 17 nov.). La variante principal lleva aristas blancas gruesas con un contorno oscuro que las separa de los nodos; cada poda, un triángulo invertido gris pizarra y, si la saltó la
+Los bordes de los nodos se suavizan 1 px en el shader (cobertura por distancia al borde) y los tamaños en píxeles (mínimo, máximo, triángulos, línea) se multiplican por `devicePixelRatio` (tope 2). Con dpr 2 el lienzo tiene 4 veces los píxeles: medido 20 ms de GPU por fotograma frente a 12 ms con dpr 1 (mismo equipo y carga, 17 nov.). La línea elegida lleva aristas blancas gruesas con un contorno oscuro que las separa de los nodos; cada poda, un triángulo invertido gris pizarra y, si la saltó la
 futility, lavanda (`#C4B5FC`). El registro lleva la columna `futiles` (jugadas saltadas por futility en cada nodo, la
 cuenta de `podas` las incluye salvo en los nodos que la búsqueda repite: cada hijo se busca hasta 3 veces —reducida, ventana nula y ventana completa— sobre el mismo nodo del registro, y `abiertos` y `futiles` suman las visitas mientras `legales` no; en 27 de los 1,14 M nodos de v4 resulta `futiles` > `legales` − `abiertos`). Definido en `visor/paleta.js` y `visor/shaders.wgsl.js`.
 

@@ -80,7 +80,7 @@
     }
 
     // Sube los datos por nodo global: pos (Float32 x3), meta (Uint32), color (Uint32), padre (Int32), poda y futiles (Float32).
-    // Las podas y la línea principal solo afectan a pocos nodos: se dibujan desde listas ordenadas de esos nodos
+    // Las podas y la línea elegida solo afectan a pocos nodos: se dibujan desde listas ordenadas de esos nodos
     // (un tramo cada una en `lista`) y no sobre los n nodos.
     function subir(d) {
       if (buffers) for (const b of Object.values(buffers)) b.destroy();
@@ -99,7 +99,7 @@
       });
     }
 
-    // e = { vp, primero, cuenta (nodos de la iteración), visibles, plyMax, foco0, foco1, fundido, corte, linea (false: sin la línea principal) }
+    // e = { vp, primero, cuenta (nodos de la iteración), visibles, plyMax, foco0, foco1, fundido, corte, linea (false: sin la línea elegida) }
     function escribirUniformes(e) {
       datosU.set(e.vp, 0);
       const dpr = lienzo.width / Math.max(1, lienzo.clientWidth);   // los tamaños en píxeles de los shaders se escalan con él

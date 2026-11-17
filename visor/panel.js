@@ -30,7 +30,7 @@
   const CLASES = {
     raiz: 'Posición de partida', terminal: 'Fin de partida', nula: 'Prueba de pasar el turno',
     final: 'Final de una base de datos', quiescencia: 'Captura revisada a fondo', tabla: 'Ya vista por otro camino',
-    rfp: 'Valorada de un vistazo', corta: 'Mirada menos a fondo', evaluada: 'Posición evaluada',
+    rfp: 'Valorada de un vistazo', corta: 'Mirada menos a fondo', evaluada: 'Posición valorada',
     abierta: 'Se abre para mirar más allá',
   };
   const esc = t => String(t).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
@@ -55,7 +55,7 @@
     raiz.innerHTML =
       '<h1></h1>' +
       // cada fila lleva una muestra del color con que el árbol pinta esos nodos: hace de leyenda
-      '<div class="fila"><span><i class="muestra m-eval"></i>Posiciones evaluadas</span><b data-k="eval"></b></div>' +
+      '<div class="fila"><span><i class="muestra m-eval"></i>Posiciones valoradas</span><b data-k="eval"></b></div>' +
       '<div class="fila"><span>Tiempo pensando</span><b data-k="tiempo"></b></div>' +
       '<div class="reloj"><div></div></div>' +
       '<div class="fila"><span>Mira por delante</span><b data-k="prof"></b></div>' +

@@ -58,7 +58,7 @@
     // una vista por llamada: con millones de nodos, una por nodo ocuparía cientos de MB
     const hijos = i => buffer.subarray(cuenta[i], cuenta[i + 1]);
 
-    // variante principal: se sigue meta.linea desde la raíz de la última iteración
+    // línea elegida: se sigue meta.linea desde la raíz de la última iteración
     const esLinea = new Uint8Array(n);
     const iters = grabacion.meta.iteraciones;
     if (n > 0 && iters.length > 0) {
