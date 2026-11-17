@@ -121,7 +121,8 @@
     // deltaMode: 0 píxeles, 1 líneas (Firefox), 2 páginas; ctrl es el gesto de pellizco del trackpad
     lienzo.addEventListener('wheel', e => {
       const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1) * (e.ctrlKey ? 10 : 1);
-      camara.acercar(Math.exp(px * 0.001)); tocada = true; vuelo = null; e.preventDefault();
+      const r = lienzo.getBoundingClientRect();
+      camara.acercarA(Math.exp(px * 0.001), (e.clientX - r.left) / Math.max(1, r.width), (e.clientY - r.top) / Math.max(1, r.height)); tocada = true; vuelo = null; e.preventDefault();
     }, { passive: false });
 
     function uniformes() {

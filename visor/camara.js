@@ -70,6 +70,18 @@
     };
     // distancia entre 0,5 y el triple de la del encuadre: más lejos el árbol se pierde y no hay vuelta
     cam.acercar = factor => { cam.dist = Math.min(3 * cam.dist0, Math.max(0.5, cam.dist * factor)); };
+    // Como acercar, pero el punto del plano del objetivo que está bajo (nx, ny) (0..1, y hacia abajo) se
+    // queda bajo el cursor: el objetivo se mueve la diferencia de lo que ese punto se separa del centro.
+    cam.acercarA = (factor, nx, ny) => {
+      const antes = cam.dist;
+      cam.acercar(factor);
+      const k = antes - cam.dist;   // el ancho y el alto visibles son proporcionales a la distancia
+      if (k === 0) return;
+      const { d, u } = ejes();
+      const alto = 2 * Math.tan(cam.fov * Math.PI / 360), ancho = alto * cam.aspecto;
+      const ex = (2 * nx - 1) * ancho / 2 * k, ey = (1 - 2 * ny) * alto / 2 * k;
+      for (let i = 0; i < 3; i++) cam.objetivo[i] += ex * d[i] + ey * u[i];
+    };
     // desplazamiento en fracciones de pantalla (de -1 a 1 es el ancho/alto visible a la distancia del objetivo)
     cam.desplazar = (dx, dy) => {
       const { d, u } = ejes();

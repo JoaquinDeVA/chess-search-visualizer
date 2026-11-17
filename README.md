@@ -61,7 +61,7 @@ dos comparten reloj, para que se vea cuál acaba antes.
 | 6 | Comparar |
 | F | pantalla completa |
 | clic en un nodo | acerca la cámara a sus ramas y atenúa el resto |
-| arrastrar / mayús + arrastrar o botón derecho / rueda | gira / desplaza / acerca |
+| arrastrar / mayús + arrastrar o botón derecho / rueda | gira / desplaza / acerca hacia el cursor |
 | Inicio o 0 | reencuadra el árbol |
 | Esc | cierra la ayuda; si está cerrada, vuelve a todo el árbol |
 | ↓ / ↑ | recorre la jugada elegida paso a paso |

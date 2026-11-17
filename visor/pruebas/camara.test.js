@@ -66,3 +66,32 @@ test('corte: sin encuadre no hay corte; al acercarse se reduce el grosor visible
   c.dist = d0 * 2;
   assert.ok(Math.abs(c.corte() - c.dist - c.radio) < 1e-6);   // alejarse no engrosa más allá del árbol
 });
+
+test('acercarA mantiene fijo en pantalla el punto del plano del objetivo bajo el cursor', () => {
+  const c = Camara.crear({ aspecto: 1.5 });
+  c.encuadrar(new Float32Array([-10, 0, 0, 10, 0, 0, 0, 0, 10]));
+  c.yaw = 0.7; c.pitch = 0.3;
+  const nx = 0.8, ny = 0.3;
+  const sonda = Camara.crear({ aspecto: 1.5 });   // mismo punto de vista; desplazarla lleva su objetivo al punto bajo el cursor
+  Object.assign(sonda, { yaw: c.yaw, pitch: c.pitch, dist: c.dist, objetivo: c.objetivo.slice() });
+  sonda.desplazar(-(2 * nx - 1), 1 - 2 * ny);
+  const P = sonda.objetivo, d0 = c.dist;
+  const antes = c.proyectar(P);
+  assert.ok(Math.abs(antes.x - nx) < 1e-5 && Math.abs(antes.y - ny) < 1e-5);
+  c.acercarA(0.5, nx, ny);
+  assert.ok(Math.abs(c.dist - d0 / 2) < 1e-9);
+  const despues = c.proyectar(P);
+  assert.ok(Math.abs(despues.x - nx) < 1e-5 && Math.abs(despues.y - ny) < 1e-5);
+});
+
+test('acercarA al centro no mueve el objetivo y en el tope tampoco', () => {
+  const c = Camara.crear({ aspecto: 1.5 });
+  c.encuadrar(new Float32Array([-10, 0, 0, 10, 0, 0, 0, 0, 10]));
+  const o = c.objetivo.slice();
+  c.acercarA(0.5, 0.5, 0.5);
+  assert.deepEqual(c.objetivo.map(x => +x.toFixed(9)), o.map(x => +x.toFixed(9)));
+  for (let i = 0; i < 300; i++) c.acercarA(0.5, 0.9, 0.1);
+  const t = c.objetivo.slice();
+  c.acercarA(0.5, 0.9, 0.1);
+  assert.deepEqual(c.objetivo, t);
+});
