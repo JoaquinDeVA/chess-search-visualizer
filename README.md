@@ -77,8 +77,8 @@ daltonismo):
 | verde agua `#3FCBAA` | capturas revisadas a fondo |
 | gris azulado `#46506A` | ya vista por otro camino |
 | amarillo `#F5D547` | prueba de pasar el turno |
-| violeta `#9B7BFF` | valorada de un vistazo (RFP: iba tan bien o tan mal que no miró sus jugadas; solo Rust v4) |
-| lima `#A6E05A` | mirada menos a fondo (LMR: jugada tardía buscada más corta y no hizo falta repetirla; IIR: sin jugada guardada en la tabla, un ply menos; solo Rust v4) |
+| violeta `#8F6BFF` | valorada de un vistazo (RFP: iba tan bien o tan mal que no miró sus jugadas; solo Rust v4) |
+| lima `#6FD08C` | mirada menos a fondo (LMR: jugada tardía buscada más corta y no hizo falta repetirla; IIR: sin jugada guardada en la tabla, un ply menos; solo Rust v4) |
 | rosa `#E27BD9` | final resuelto con una base de datos |
 | blanco, más grande | fin de partida (mate o tablas) |
 | trazos grises `#7A8499` | jugadas descartadas |
@@ -97,10 +97,10 @@ Vistas por URL:
 
 Fondo gris carbón `#17181B`. Evaluación en el eje azul (`#4D97FF`, ventaja blancas) – gris (`#B8BDC9`, igualdad) –
 naranja (`#F28C38`, ventaja negras). Los tipos de nodo no caen en ese eje: quiescencia magenta `#D048C0`, tabla de
-transposición cian oscuro `#2A8C99`, terminal blanco hueso `#E9E6DC` (cuadrado), movimiento nulo amarillo `#F5D547` y RFP
-violeta `#9B7BFF` (rombos), reducidas verde `#A6E05A`, finales de tablas coral `#E5484D`. Tabla de transposición: anillo.
+transposición cian oscuro `#2A8C99`, terminal blanco hueso `#D8D2BF` (cuadrado), movimiento nulo amarillo `#F5D547` y RFP
+violeta `#8F6BFF` (rombos), reducidas verde `#6FD08C`, finales de tablas coral `#E5484D`. Tabla de transposición: anillo.
 La variante principal lleva aristas blancas gruesas; cada poda, un triángulo invertido gris pizarra y, si la saltó la
-futility, lavanda (`#C4B5FD`). El registro lleva la columna `futiles` (jugadas saltadas por futility en cada nodo, la
+futility, lavanda (`#C4B5FC`). El registro lleva la columna `futiles` (jugadas saltadas por futility en cada nodo, la
 cuenta de `podas` incluye todas). Definido en `visor/paleta.js` y `visor/shaders.wgsl.js`.
 
 ## Cifras de las grabaciones

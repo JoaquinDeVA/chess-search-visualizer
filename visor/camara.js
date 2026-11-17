@@ -68,7 +68,8 @@
       cam.yaw += dYaw;
       cam.pitch = Math.max(-LIMITE_PITCH, Math.min(LIMITE_PITCH, cam.pitch + dPitch));
     };
-    cam.acercar = factor => { cam.dist = Math.max(0.5, cam.dist * factor); };
+    // distancia entre 0,5 y el triple de la del encuadre: más lejos el árbol se pierde y no hay vuelta
+    cam.acercar = factor => { cam.dist = Math.min(3 * cam.dist0, Math.max(0.5, cam.dist * factor)); };
     // desplazamiento en fracciones de pantalla (de -1 a 1 es el ancho/alto visible a la distancia del objetivo)
     cam.desplazar = (dx, dy) => {
       const { d, u } = ejes();

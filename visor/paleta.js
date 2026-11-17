@@ -4,8 +4,8 @@
   'use strict';
   const A = typeof module !== 'undefined' && module.exports ? require('./arbol.js') : window.Arbol;
 
-  const QUIESCENCIA = 0xD048C0, BLANCO = 0xE9E6DC, TABLA = 0x2A8C99, FINAL = 0xE5484D,
-        NULA = 0xF5D547, RFP = 0x9B7BFF, CORTA = 0xA6E05A;
+  const QUIESCENCIA = 0xD048C0, BLANCO = 0xD8D2BF, TABLA = 0x2A8C99, FINAL = 0xE5484D,
+        NULA = 0xF5D547, RFP = 0x8F6BFF, CORTA = 0x6FD08C;
 
   const empaquetar = ([r, g, b]) => (Math.round(r * 255) | Math.round(g * 255) << 8 | Math.round(b * 255) << 16 | 255 << 24) >>> 0;
   const hex = h => empaquetar([h >> 16 & 255, h >> 8 & 255, h & 255].map(x => x / 255));

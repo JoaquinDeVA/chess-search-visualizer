@@ -26,7 +26,14 @@
       camara.encuadrar(pos.subarray(3 * ultima.primero, 3 * (ultima.ultimo + 1)));
     };
     ajustarCamara();
-    window.addEventListener('resize', () => { ajustarCamara(); pedir(); });
+    // al redimensionar solo se reencuadra si el usuario aún no ha movido la cámara
+    let tocada = false;
+    const reiniciar = () => { camara.yaw = 0.5; camara.pitch = 0.4; ajustarCamara(); tocada = false; pedir(); };
+    window.addEventListener('resize', () => {
+      if (tocada) camara.aspecto = lienzo.clientWidth / Math.max(1, lienzo.clientHeight); else ajustarCamara();
+      pedir();
+    });
+    render.perdido.then(i => { info.textContent = 'Se perdió la GPU (' + (i.message || i.reason) + '). Recarga la página.'; });
 
     const rango = () => iters.find(i => i.profundidad === estado.get('iteracion'));
     let fundido = 1;
@@ -46,23 +53,29 @@
     lienzo.addEventListener('pointermove', e => {
       if (!arrastre) return;
       const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
-      arrastre.x = e.clientX; arrastre.y = e.clientY; arrastre.movido += Math.abs(dx) + Math.abs(dy);
+      arrastre.x = e.clientX; arrastre.y = e.clientY; arrastre.movido += Math.abs(dx) + Math.abs(dy); tocada = true;
       if (arrastre.mover) camara.desplazar(-2 * dx / lienzo.clientWidth, 2 * dy / lienzo.clientHeight);
       else camara.orbitar(-dx * 0.005, dy * 0.005);
       pedir();
     });
     lienzo.addEventListener('pointerup', async e => {
-      const clic = arrastre && arrastre.movido < 4; arrastre = null;
+      const clic = arrastre && arrastre.movido < 4 && !arrastre.mover; arrastre = null;
       if (!clic) return;
       const g = await render.identificar(uniformes(), e.offsetX, e.offsetY);
-      if (g >= 0) estado.enfocar(g); else estado.desenfocar();
+      if (g >= 0) estado.enfocar(g);   // un clic en el vacío no suelta el foco: Esc
     });
+    lienzo.addEventListener('pointercancel', () => { arrastre = null; });
     lienzo.addEventListener('contextmenu', e => e.preventDefault());
-    lienzo.addEventListener('wheel', e => { camara.acercar(Math.exp(e.deltaY * 0.001)); pedir(); e.preventDefault(); }, { passive: false });
+    // deltaMode: 0 píxeles, 1 líneas (Firefox), 2 páginas; ctrl es el gesto de pellizco del trackpad
+    lienzo.addEventListener('wheel', e => {
+      const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1) * (e.ctrlKey ? 10 : 1);
+      camara.acercar(Math.exp(px * 0.001)); tocada = true; pedir(); e.preventDefault();
+    }, { passive: false });
     window.addEventListener('keydown', e => {
       if (e.key === 'ArrowRight') estado.iteracion(estado.get('iteracion') + 1);
       if (e.key === 'ArrowLeft') estado.iteracion(estado.get('iteracion') - 1);
       if (e.key === 'Escape') estado.desenfocar();
+      if (e.key === 'Home' || e.key === '0') reiniciar();
     });
 
     // Se dibuja solo cuando algo cambia (cámara, iteración, foco, fundido o una medición): en reposo no hay
@@ -80,7 +93,7 @@
       const sigue = fundido < 1 || accion !== null;
       fps = 1000 / (tiempos.reduce((a, b) => a + b, 0) / tiempos.length);
       info.textContent = `v4: ${n.toLocaleString()} nodos · iteración ${estado.get('iteracion')}/${iters.length}` +
-        ` · ${sigue ? fps.toFixed(0) + ' fps' : 'en reposo'} · preparación ${tPrep.toFixed(0)} ms\n← → iteración · clic enfoca · Esc suelta · arrastrar gira · mayús desplaza · rueda acerca`;
+        ` · ${sigue ? fps.toFixed(0) + ' fps' : 'en reposo'} · preparación ${tPrep.toFixed(0)} ms\n← → iteración · clic enfoca · Esc suelta · arrastrar gira · mayús desplaza · rueda acerca · Inicio reencuadra`;
       if (sigue) pedir();
     }
     pedir();

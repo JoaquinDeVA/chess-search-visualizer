@@ -5,7 +5,7 @@
   'use strict';
 
   const FONDO = { r: 0.090, g: 0.094, b: 0.106, a: 1 };   // gris carbón #17181B, igual que el shader
-  const PX_MIN = 2.5;   // diámetro mínimo de un nodo: que no desaparezca de lejos
+  const PX_MIN = 3;     // diámetro mínimo de un nodo: que no desaparezca de lejos
   const ALPHA = {
     color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
     alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
@@ -43,24 +43,25 @@
     const pLinea = pipeline('vsLinea', 'fsLinea', 'triangle-list', mezcla);
     const pTriPoda = pipeline('vsPodaTri', 'fsLinea', 'triangle-list', mezcla);
     const pTriFut = pipeline('vsPodaTri', 'fsLinea', 'triangle-list', mezcla, {}, { futil: 1 });
-    const pIds = pipeline('vsNodo', 'fsId', 'triangle-strip', { format: 'r32uint' },
-      { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } });
+    // sin profundidad: como en el pase principal, el último nodo dibujado queda encima y es el que se elige
+    const pIds = pipeline('vsNodo', 'fsId', 'triangle-strip', { format: 'r32uint' });
 
     const uniformes = gpu.createBuffer({ size: 112, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     const datosU = new Float32Array(28);
     let buffers = null, grupo = null;
     let tramos = null;   // { norm, fut, linea }: cada uno { inicio, ids } dentro del buffer `lista`
-    let texId = null, texProf = null;
-    const lectura = gpu.createBuffer({ size: 256, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    let texId = null;
+    const TOL = 4;   // el clic acepta el nodo más cercano en un cuadrado de 2·TOL+1 píxeles
+    const LADO = 2 * TOL + 1;
+    const lectura = gpu.createBuffer({ size: 256 * LADO, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
 
     function ajustarLienzo() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, Math.round(lienzo.clientWidth * dpr)), h = Math.max(1, Math.round(lienzo.clientHeight * dpr));
       if (lienzo.width === w && lienzo.height === h && texId) return;
       lienzo.width = w; lienzo.height = h;
-      if (texId) { texId.destroy(); texProf.destroy(); }
+      if (texId) texId.destroy();
       texId = gpu.createTexture({ size: [w, h], format: 'r32uint', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
-      texProf = gpu.createTexture({ size: [w, h], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
     }
     ajustarLienzo();
 
@@ -135,35 +136,50 @@
       gpu.queue.submit([enc.finish()]);
     }
 
-    // Nodo global bajo el píxel (x, y) del lienzo (en píxeles CSS), o -1. Dibuja solo ese píxel.
-    async function identificar(e, x, y) {
+    // Nodo global más cercano al píxel (x, y) del lienzo (en píxeles CSS), dentro de ±TOL píxeles, o -1.
+    // Solo dibuja ese cuadrado. Las llamadas se encolan: el buffer de lectura no admite dos a la vez.
+    let cola = Promise.resolve();
+    function identificar(e, x, y) {
+      const r = cola.then(() => identificarYa(e, x, y));
+      cola = r.catch(() => {});
+      return r;
+    }
+    async function identificarYa(e, x, y) {
       if (!grupo) return -1;
       const k = lienzo.width / Math.max(1, lienzo.clientWidth);
-      const px = Math.min(lienzo.width - 1, Math.max(0, Math.floor(x * k))), py = Math.min(lienzo.height - 1, Math.max(0, Math.floor(y * k)));
+      const cx = Math.min(lienzo.width - 1, Math.max(0, Math.floor(x * k))), cy = Math.min(lienzo.height - 1, Math.max(0, Math.floor(y * k)));
+      const px = Math.min(Math.max(0, lienzo.width - LADO), Math.max(0, cx - TOL)), py = Math.min(Math.max(0, lienzo.height - LADO), Math.max(0, cy - TOL));
+      const an = Math.min(LADO, lienzo.width), al = Math.min(LADO, lienzo.height);
       escribirUniformes(e);
       const n = aDibujar(e);
       const enc = gpu.createCommandEncoder();
       const pase = enc.beginRenderPass({
         colorAttachments: [{ view: texId.createView(), clearValue: { r: 0, g: 0, b: 0, a: 0 }, loadOp: 'clear', storeOp: 'store' }],
-        depthStencilAttachment: { view: texProf.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
       });
-      pase.setScissorRect(px, py, 1, 1);
+      pase.setScissorRect(px, py, an, al);
       pase.setBindGroup(0, grupo);
       pase.setPipeline(pIds);
       if (n > 0) pase.draw(4, n, 0, e.primero);
       pase.end();
-      enc.copyTextureToBuffer({ texture: texId, origin: { x: px, y: py } }, { buffer: lectura, bytesPerRow: 256 }, [1, 1]);
+      enc.copyTextureToBuffer({ texture: texId, origin: { x: px, y: py } }, { buffer: lectura, bytesPerRow: 256 }, [an, al]);
       gpu.queue.submit([enc.finish()]);
       await lectura.mapAsync(GPUMapMode.READ);
-      const id = new Uint32Array(lectura.getMappedRange().slice(0, 4))[0];
+      const datos = new Uint32Array(lectura.getMappedRange().slice(0));
       lectura.unmap();
-      return id - 1;   // 0 = nada
+      let mejor = 0, dMejor = Infinity;   // 0 = nada
+      for (let j = 0; j < al; j++) for (let i = 0; i < an; i++) {
+        const id = datos[j * 64 + i];   // 256 bytes por fila
+        const d = (px + i - cx) ** 2 + (py + j - cy) ** 2;
+        if (id !== 0 && d < dMejor) { mejor = id; dMejor = d; }
+      }
+      return mejor - 1;
     }
 
     // Espera a que la GPU termine lo enviado (para medir tiempos de fotograma de verdad).
     const terminar = () => gpu.queue.onSubmittedWorkDone();
 
-    return { subir, dibujar, identificar, terminar, gpu, formato };
+    // se resuelve si el dispositivo se pierde (GPU reiniciada, controlador, memoria)
+    return { subir, dibujar, identificar, terminar, gpu, formato, perdido: gpu.lost };
   }
 
   window.Render = { crear };

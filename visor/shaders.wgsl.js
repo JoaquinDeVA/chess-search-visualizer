@@ -72,7 +72,7 @@ struct SalidaNodo {
 fn dentro(uv: vec2f, tipo: u32) -> bool {
   if (tipo == 2u) { let d = dot(uv, uv); return d <= 1.0 && d >= 0.3; }
   if (tipo == 3u) { return max(abs(uv.x), abs(uv.y)) <= 0.85; }
-  if (tipo == 4u || tipo == 6u) { return abs(uv.x) + abs(uv.y) <= 1.15; }
+  if (tipo == 4u || tipo == 6u) { return abs(uv.x) + abs(uv.y) <= 1.0; }
   return dot(uv, uv) <= 1.0;
 }
 
@@ -85,9 +85,12 @@ fn dentro(uv: vec2f, tipo: u32) -> bool {
   if (oculto(i)) { o.p = FUERA; return o; }
   var clip = u.vp * vec4f(punto(i), 1.0);
   // radio en píxeles: tamaño del mundo proyectado, con mínimo
-  let px = max(radio(datosNodo[i]) * u.vp[1][1] * u.pantalla.y * 0.5 / max(clip.w, 1e-4), u.pxMin * 0.5);
-  let ex = px * 2.0 / u.pantalla.x * clip.w;
-  let ey = px * 2.0 / u.pantalla.y * clip.w;
+  // tamaño mínimo mayor para las formas que se distinguen por el contorno (anillo, cuadrado, rombo); máximo para la raíz
+  let forma = o.tipo == 2u || o.tipo == 3u || o.tipo == 4u || o.tipo == 6u;
+  let px = clamp(radio(datosNodo[i]) * u.vp[1][1] * u.pantalla.y * 0.5 / max(clip.w, 1e-4), select(u.pxMin, 2.0 * u.pxMin, forma) * 0.5, 14.0);
+  let esc = select(1.0, 1.3, o.tipo == 4u || o.tipo == 6u);   // el rombo se dibuja en un cuadrado mayor para no recortar sus puntas
+  let ex = px * esc * 2.0 / u.pantalla.x * clip.w;
+  let ey = px * esc * 2.0 / u.pantalla.y * clip.w;
   if (clip.w <= 1e-4 || clip.w > u.corte || abs(clip.x) - ex > clip.w || abs(clip.y) - ey > clip.w) { o.p = FUERA; return o; }
   clip.x += q[v].x * ex;
   clip.y += q[v].y * ey;
@@ -117,7 +120,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   let cb = u.vp * vec4f(punto(i), 1.0);
   if (fuera2(ca, cb)) { o.p = FUERA; return o; }
   o.p = select(cb, ca, v == 0u);
-  o.c = vec4f(atenuar(vec3f(0.19, 0.20, 0.23), i), 0.5 * u.fundido);
+  o.c = vec4f(atenuar(vec3f(0.28, 0.30, 0.35), i), 0.5 * u.fundido);
   return o;
 }
 
@@ -136,7 +139,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   let cb = u.vp * vec4f(b, 1.0);
   if (fuera2(ca, cb)) { o.p = FUERA; return o; }
   o.p = select(ca, cb, v == 1u);
-  o.c = vec4f(atenuar(colorPoda(), i), 0.45 * u.fundido);
+  o.c = vec4f(atenuar(colorPoda(), i), 0.6 * u.fundido);
   return o;
 }
 
@@ -174,10 +177,10 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   d.y = -0.6;
   var c = u.vp * vec4f(a + normalize(d) * (1.0 + log2(n)), 1.0);
   if (c.w <= 1e-4 || c.w > u.corte || abs(c.x) > 1.1 * c.w || abs(c.y) > 1.1 * c.w) { o.p = FUERA; return o; }
-  c.x += t[v].x * 3.5 * 2.0 / u.pantalla.x * c.w;
-  c.y += t[v].y * 3.5 * 2.0 / u.pantalla.y * c.w;
+  c.x += t[v].x * 2.5 * 2.0 / u.pantalla.x * c.w;
+  c.y += t[v].y * 2.5 * 2.0 / u.pantalla.y * c.w;
   o.p = c;
-  o.c = vec4f(atenuar(colorPoda(), i), 0.9 * u.fundido);
+  o.c = vec4f(atenuar(colorPoda(), i), 0.6 * u.fundido);
   return o;
 }
 

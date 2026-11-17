@@ -38,6 +38,16 @@ test('acercar reduce la distancia y orbitar acota el pitch', () => {
   assert.ok(c.pitch > -Math.PI / 2);
 });
 
+test('acercar tiene tope: no se aleja más del triple del encuadre ni baja de 0,5', () => {
+  const c = Camara.crear({ aspecto: 1.5 });
+  c.encuadrar(new Float32Array([-10, 0, 0, 10, 0, 0, 0, 0, 10]));
+  const d0 = c.dist;
+  for (let i = 0; i < 50; i++) c.acercar(2);
+  assert.ok(Math.abs(c.dist - 3 * d0) < 1e-9);
+  for (let i = 0; i < 200; i++) c.acercar(0.5);
+  assert.equal(c.dist, 0.5);
+});
+
 test('desplazar mueve el objetivo en el plano de la pantalla', () => {
   const c = Camara.crear();
   c.yaw = 0; c.pitch = 0;
