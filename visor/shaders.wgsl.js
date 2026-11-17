@@ -39,6 +39,14 @@ fn colorPoda() -> vec3f { return select(vec3f(0.478, 0.518, 0.600), vec3f(0.77, 
 fn esLinea(i: u32) -> bool { return ((datosNodo[i] >> 16u) & 1u) == 1u; }
 fn oculto(i: u32) -> bool { return f32(i) >= u.visibles || f32(datosNodo[i] & 255u) > u.plyMax; }
 fn apagado(i: u32) -> bool { return u.foco0 >= 0.0 && (f32(i) < u.foco0 || f32(i) >= u.foco1); }
+// Jerarquía de lejos: cuanto más profundo el nodo (ply) y más pequeño se ve un nodo corriente (radio 0,18 en w),
+// más se desvanece (hasta «suelo»); de cerca (>8 px) no hay efecto.
+fn jerarquia(ply: u32, w: f32, suelo: f32) -> f32 {
+  let px = 0.18 * u.vp[1][1] * u.pantalla.y * 0.5 / max(w, 1e-4) / u.dpr;
+  let lejos = 1.0 - smoothstep(2.0, 8.0, px);
+  return mix(1.0, suelo, smoothstep(2.0, 9.0, f32(ply)) * lejos);
+}
+
 fn atenuar(c: vec3f, i: u32) -> vec3f { return select(c, mix(c, FONDO, APAGADO), apagado(i)); }
 
 // Un segmento entre dos puntos en clip se descarta si uno queda más allá del corte, si los dos quedan
@@ -97,7 +105,8 @@ fn distancia(uv: vec2f, tipo: u32) -> f32 {
   let px = clamp(real, minimo, 14.0 * u.dpr);
   // lo que el mínimo agranda se compensa con transparencia (misma tinta que el tamaño real): de lejos, un millón
   // de puntos opacos se funden en una masa saturada
-  let tenue = clamp((real / minimo) * (real / minimo), select(0.12, 0.3, forma), 1.0);
+  let suelo = select(select(0.12, 0.3, forma), 0.05, o.tipo == 1u);   // la quiescencia es la mayoría: la que más tapa
+  let tenue = clamp((real / minimo) * (real / minimo), suelo, 1.0);
   let esc = select(1.0, 1.3, o.tipo == 4u || o.tipo == 6u);   // el rombo se dibuja en un cuadrado mayor para no recortar sus puntas
   // el cuadrado lleva 1 px de margen para el borde suavizado: uv llega a ±(1 + 1/s)
   let s = px * esc;
@@ -110,7 +119,7 @@ fn distancia(uv: vec2f, tipo: u32) -> f32 {
   o.p = clip;
   o.uv = q[v] * marco;
   o.s = s;
-  o.c = vec4f(atenuar(unpack4x8unorm(color[i]).rgb, i), u.fundido * tenue);
+  o.c = vec4f(atenuar(unpack4x8unorm(color[i]).rgb, i), u.fundido * tenue * select(jerarquia(datosNodo[i] & 255u, clip.w, 0.4), 1.0, esLinea(i)));
   return o;
 }
 
@@ -136,7 +145,8 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   let cb = u.vp * vec4f(punto(i), 1.0);
   if (fuera2(ca, cb)) { o.p = FUERA; return o; }
   o.p = select(cb, ca, v == 0u);
-  o.c = vec4f(atenuar(vec3f(0.28, 0.30, 0.35), i), 0.5 * u.fundido);
+  // jerarquía de lejos: las aristas cercanas a la raíz mandan y las profundas (millones) quedan de fondo
+  o.c = vec4f(atenuar(vec3f(0.5, 0.54, 0.62), i), 0.9 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11) * u.fundido);
   return o;
 }
 
@@ -155,7 +165,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   let cb = u.vp * vec4f(b, 1.0);
   if (fuera2(ca, cb)) { o.p = FUERA; return o; }
   o.p = select(ca, cb, v == 1u);
-  o.c = vec4f(atenuar(colorPoda(), i), 0.6 * u.fundido);
+  o.c = vec4f(atenuar(colorPoda(), i), 0.6 * jerarquia(datosNodo[i] & 255u, cb.w, 0.15) * u.fundido);
   return o;
 }
 
@@ -197,7 +207,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   c.x += t[v].x * 2.5 * u.dpr * 2.0 / u.pantalla.x * c.w;
   c.y += t[v].y * 2.5 * u.dpr * 2.0 / u.pantalla.y * c.w;
   o.p = c;
-  o.c = vec4f(atenuar(colorPoda(), i), 0.6 * u.fundido);
+  o.c = vec4f(atenuar(colorPoda(), i), 0.6 * jerarquia(datosNodo[i] & 255u, c.w, 0.15) * u.fundido);
   return o;
 }
 

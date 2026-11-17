@@ -5,7 +5,7 @@
   'use strict';
 
   const FONDO = { r: 0.090, g: 0.094, b: 0.106, a: 1 };   // gris carbón #17181B, igual que el shader
-  const PX_MIN = 3;     // diámetro mínimo de un nodo: que no desaparezca de lejos
+  const PX_MIN = 2;     // diámetro mínimo de un nodo: que no desaparezca de lejos
   const ALPHA = {
     color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
     alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
