@@ -16,7 +16,7 @@
   --control: #E8ECF2; --pista: #3A4458;
   /* evaluación: naranja = mejor para negras, gris = igualada, azul = mejor para blancas */
   --eval-negras: #F28C38; --eval-medio: #B8BDC9; --eval-blancas: #4D97FF;
-  --abierta: #566074; --quies: #D048C0; --tabla: #2A8C99; --final: #E5484D; --nula: #F5D547;
+  --abierta: #6A7690; --quies: #D048C0; --tabla: #2A8C99; --final: #E5484D; --nula: #F5D547;
   --rfp: #8F6BFF; --corta: #6FD08C;
   --fin: #D8D2BF; --poda: #7A8499; --futil: #C4B5FC; --linea: #FFFFFF;
   /* las dos vistas de la comparada: izquierda azul, derecha naranja */

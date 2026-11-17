@@ -75,7 +75,7 @@ daltonismo):
 | Color y forma | Qué es |
 |---|---|
 | azul `#4D97FF` → gris `#B8BDC9` → naranja `#F28C38`, disco | cómo ve la posición: mejor para blancas, igualada, mejor para negras |
-| gris oscuro `#566074` | posición que abre para mirar más allá (sin evaluación propia) |
+| gris azulado `#6A7690` | posición que abre para mirar más allá (sin evaluación propia) |
 | magenta `#D048C0` | capturas revisadas a fondo (quiescencia) |
 | anillo cian oscuro `#2A8C99` | ya vista por otro camino (tabla de transposición) |
 | rombo amarillo `#F5D547` | prueba de pasar el turno |
@@ -114,7 +114,7 @@ Fondo gris carbón `#17181B`. Evaluación en el eje azul (`#4D97FF`, ventaja bla
 naranja (`#F28C38`, ventaja negras). Los tipos de nodo no caen en ese eje: quiescencia magenta `#D048C0`, tabla de
 transposición cian oscuro `#2A8C99`, terminal blanco hueso `#D8D2BF` (cuadrado), movimiento nulo amarillo `#F5D547` y RFP
 violeta `#8F6BFF` (rombos), reducidas verde `#6FD08C`, finales de tablas coral `#E5484D`. Tabla de transposición: anillo.
-La variante principal lleva aristas blancas gruesas; cada poda, un triángulo invertido gris pizarra y, si la saltó la
+Los bordes de los nodos se suavizan 1 px en el shader (cobertura por distancia al borde) y los tamaños en píxeles (mínimo, máximo, triángulos, línea) se multiplican por `devicePixelRatio` (tope 2). Con dpr 2 el lienzo tiene 4 veces los píxeles: medido 20 ms de GPU por fotograma frente a 12 ms con dpr 1 (mismo equipo y carga, 17 nov.). La variante principal lleva aristas blancas gruesas con un contorno oscuro que las separa de los nodos; cada poda, un triángulo invertido gris pizarra y, si la saltó la
 futility, lavanda (`#C4B5FC`). El registro lleva la columna `futiles` (jugadas saltadas por futility en cada nodo, la
 cuenta de `podas` incluye todas). Definido en `visor/paleta.js` y `visor/shaders.wgsl.js`.
 

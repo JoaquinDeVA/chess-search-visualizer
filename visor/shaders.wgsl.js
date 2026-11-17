@@ -14,6 +14,7 @@ struct U {
   fundido: f32,
   pxMin: f32,        // diámetro mínimo de un nodo, en píxeles
   corte: f32,        // profundidad máxima en la vista (clip.w); más lejos no se dibuja
+  dpr: f32,          // píxeles del lienzo por píxel CSS: los tamaños fijos en píxeles se multiplican por él
 };
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var<storage, read> pos: array<f32>;       // x,y,z por nodo global
@@ -25,6 +26,7 @@ struct U {
 @group(0) @binding(7) var<storage, read> lista: array<u32>;     // nodos con poda por futility, con otra poda y de la línea (cada tramo, ordenado)
 
 override futil: u32 = 0u;   // 1: dibuja las podas por futility; 0: las demás (cortes beta)
+override halo: u32 = 0u;    // 1: dibuja el contorno oscuro de la línea principal (más ancho, debajo de la blanca)
 
 const FONDO = vec3f(0.090, 0.094, 0.106);   // gris carbón #17181B (el mismo que render.js y render.html)
 const APAGADO = 0.85;
@@ -66,14 +68,16 @@ struct SalidaNodo {
   @location(1) c: vec4f,
   @location(2) @interpolate(flat) id: u32,
   @location(3) @interpolate(flat) tipo: u32,
+  @location(4) @interpolate(flat) s: f32,   // píxeles del lienzo por unidad de uv (para suavizar el borde)
 };
 
 // Silueta por tipo: disco (normal, quiescencia, cortas, IIR), anillo (tabla), cuadrado (terminal), rombo (nula y RFP).
-fn dentro(uv: vec2f, tipo: u32) -> bool {
-  if (tipo == 2u) { let d = dot(uv, uv); return d <= 1.0 && d >= 0.3; }
-  if (tipo == 3u) { return max(abs(uv.x), abs(uv.y)) <= 0.85; }
-  if (tipo == 4u || tipo == 6u) { return abs(uv.x) + abs(uv.y) <= 1.0; }
-  return dot(uv, uv) <= 1.0;
+// Distancia con signo al borde, en unidades de uv (negativa dentro).
+fn distancia(uv: vec2f, tipo: u32) -> f32 {
+  if (tipo == 2u) { let l = length(uv); return max(l - 1.0, 0.5477 - l); }
+  if (tipo == 3u) { return max(abs(uv.x), abs(uv.y)) - 0.85; }
+  if (tipo == 4u || tipo == 6u) { return (abs(uv.x) + abs(uv.y) - 1.0) * 0.7071; }
+  return length(uv) - 1.0;
 }
 
 @vertex fn vsNodo(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SalidaNodo {
@@ -81,31 +85,38 @@ fn dentro(uv: vec2f, tipo: u32) -> bool {
   var o: SalidaNodo;
   o.id = i + 1u;
   o.uv = q[v];
+  o.s = 1.0;
   o.tipo = (datosNodo[i] >> 8u) & 255u;
   if (oculto(i)) { o.p = FUERA; return o; }
   var clip = u.vp * vec4f(punto(i), 1.0);
   // radio en píxeles: tamaño del mundo proyectado, con mínimo
   // tamaño mínimo mayor para las formas que se distinguen por el contorno (anillo, cuadrado, rombo); máximo para la raíz
   let forma = o.tipo == 2u || o.tipo == 3u || o.tipo == 4u || o.tipo == 6u;
-  let px = clamp(radio(datosNodo[i]) * u.vp[1][1] * u.pantalla.y * 0.5 / max(clip.w, 1e-4), select(u.pxMin, 2.0 * u.pxMin, forma) * 0.5, 14.0);
+  let px = clamp(radio(datosNodo[i]) * u.vp[1][1] * u.pantalla.y * 0.5 / max(clip.w, 1e-4), select(u.pxMin, 2.0 * u.pxMin, forma) * 0.5, 14.0 * u.dpr);
   let esc = select(1.0, 1.3, o.tipo == 4u || o.tipo == 6u);   // el rombo se dibuja en un cuadrado mayor para no recortar sus puntas
-  let ex = px * esc * 2.0 / u.pantalla.x * clip.w;
-  let ey = px * esc * 2.0 / u.pantalla.y * clip.w;
+  // el cuadrado lleva 1 px de margen para el borde suavizado: uv llega a ±(1 + 1/s)
+  let s = px * esc;
+  let marco = 1.0 + 1.0 / s;
+  let ex = (s + 1.0) * 2.0 / u.pantalla.x * clip.w;
+  let ey = (s + 1.0) * 2.0 / u.pantalla.y * clip.w;
   if (clip.w <= 1e-4 || clip.w > u.corte || abs(clip.x) - ex > clip.w || abs(clip.y) - ey > clip.w) { o.p = FUERA; return o; }
   clip.x += q[v].x * ex;
   clip.y += q[v].y * ey;
   o.p = clip;
+  o.uv = q[v] * marco;
+  o.s = s;
   o.c = vec4f(atenuar(unpack4x8unorm(color[i]).rgb, i), u.fundido);
   return o;
 }
 
 @fragment fn fsNodo(e: SalidaNodo) -> @location(0) vec4f {
-  if (!dentro(e.uv, e.tipo)) { discard; }
-  return e.c;
+  let cobertura = clamp(0.5 - distancia(e.uv, e.tipo) * e.s, 0.0, 1.0);   // borde suavizado de 1 px
+  if (cobertura <= 0.0) { discard; }
+  return vec4f(e.c.rgb, e.c.a * cobertura);
 }
 
 @fragment fn fsId(e: SalidaNodo) -> @location(0) u32 {
-  if (!dentro(e.uv, e.tipo)) { discard; }
+  if (distancia(e.uv, e.tipo) > 0.0) { discard; }
   return e.id;
 }
 
@@ -155,11 +166,12 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   if (ca.w <= 1e-4 || cb.w <= 1e-4 || fuera2(ca, cb)) { o.p = FUERA; return o; }
   let a = ca.xy / ca.w; let b = cb.xy / cb.w;
   let dir = normalize((b - a) * u.pantalla + vec2f(1e-6, 0.0));
-  let lado = vec2f(-dir.y, dir.x) * q[v].y * 1.5 * 2.0 / u.pantalla;   // 1,5 px a cada lado
+  let ancho = (1.5 + select(0.0, 1.5, halo == 1u)) * u.dpr;   // 1,5 px a cada lado; el contorno, 1,5 px más
+  let lado = vec2f(-dir.y, dir.x) * q[v].y * ancho * 2.0 / u.pantalla;
   let base = mix(a, b, q[v].x) + lado;
   let z = mix(ca.z / ca.w, cb.z / cb.w, q[v].x);
   o.p = vec4f(base, z, 1.0);
-  o.c = vec4f(atenuar(vec3f(0.95, 0.95, 0.93), i), u.fundido);
+  o.c = select(vec4f(atenuar(vec3f(0.95, 0.95, 0.93), i), u.fundido), vec4f(atenuar(FONDO * 0.5, i), 0.85 * u.fundido), halo == 1u);
   return o;
 }
 
@@ -177,8 +189,8 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   d.y = -0.6;
   var c = u.vp * vec4f(a + normalize(d) * (1.0 + log2(n)), 1.0);
   if (c.w <= 1e-4 || c.w > u.corte || abs(c.x) > 1.1 * c.w || abs(c.y) > 1.1 * c.w) { o.p = FUERA; return o; }
-  c.x += t[v].x * 2.5 * 2.0 / u.pantalla.x * c.w;
-  c.y += t[v].y * 2.5 * 2.0 / u.pantalla.y * c.w;
+  c.x += t[v].x * 2.5 * u.dpr * 2.0 / u.pantalla.x * c.w;
+  c.y += t[v].y * 2.5 * u.dpr * 2.0 / u.pantalla.y * c.w;
   o.p = c;
   o.c = vec4f(atenuar(colorPoda(), i), 0.6 * u.fundido);
   return o;

@@ -297,7 +297,7 @@
     pedir();
     // para medir desde la consola: await window.visor.medirGpu(30) → ms de GPU por fotograma de la primera vista
     // (medirGpu(30, true): sin cambiar de iteración, peor caso)
-    window.visor = { medirGpu: (k, fija) => activas[0].escena.medirGpu(k, fija) };
+    window.visor = { medirGpu: (k, fija) => activas[0].escena.medirGpu(k, fija).then(ms => { pedir(); return ms; }) };
   }
 
   window.iniciar = iniciar;

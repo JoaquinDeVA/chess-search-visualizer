@@ -41,6 +41,7 @@
     const pPodas = pipeline('vsPoda', 'fsLinea', 'line-list', mezcla);
     const pPodasFut = pipeline('vsPoda', 'fsLinea', 'line-list', mezcla, {}, { futil: 1 });
     const pLinea = pipeline('vsLinea', 'fsLinea', 'triangle-list', mezcla);
+    const pHalo = pipeline('vsLinea', 'fsLinea', 'triangle-list', mezcla, {}, { halo: 1 });
     const pTriPoda = pipeline('vsPodaTri', 'fsLinea', 'triangle-list', mezcla);
     const pTriFut = pipeline('vsPodaTri', 'fsLinea', 'triangle-list', mezcla, {}, { futil: 1 });
     // sin profundidad: como en el pase principal, el último nodo dibujado queda encima y es el que se elige
@@ -101,7 +102,8 @@
     // e = { vp, primero, cuenta (nodos de la iteración), visibles, plyMax, foco0, foco1, fundido, corte, linea (false: sin la línea principal) }
     function escribirUniformes(e) {
       datosU.set(e.vp, 0);
-      datosU.set([lienzo.width, lienzo.height, e.visibles, e.plyMax, e.foco0, e.foco1, e.fundido, PX_MIN, e.corte === undefined ? 1e9 : e.corte], 16);
+      const dpr = lienzo.width / Math.max(1, lienzo.clientWidth);   // los tamaños en píxeles de los shaders se escalan con él
+      datosU.set([lienzo.width, lienzo.height, e.visibles, e.plyMax, e.foco0, e.foco1, e.fundido, PX_MIN * dpr, e.corte === undefined ? 1e9 : e.corte, dpr], 16);
       gpu.queue.writeBuffer(uniformes, 0, datosU);
     }
     const aDibujar = e => Math.max(0, Math.min(e.cuenta, e.visibles - e.primero));
@@ -129,7 +131,7 @@
         pase.setPipeline(pPodasFut); pase.draw(2, fc, 0, f0);
         pase.setPipeline(pTriPoda); pase.draw(3, nc, 0, n0);
         pase.setPipeline(pTriFut); pase.draw(3, fc, 0, f0);
-        if (e.linea !== false) { pase.setPipeline(pLinea); pase.draw(6, lc, 0, l0); }
+        if (e.linea !== false) { pase.setPipeline(pHalo); pase.draw(6, lc, 0, l0); pase.setPipeline(pLinea); pase.draw(6, lc, 0, l0); }
         pase.setPipeline(pNodos); pase.draw(4, n, 0, e.primero);
       }
       pase.end();

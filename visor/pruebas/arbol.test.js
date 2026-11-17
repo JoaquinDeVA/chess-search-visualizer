@@ -95,7 +95,7 @@ test('colorEval', () => {
   assert.ok(cerca(A.colorEval(1), h(0x4D97FF)));
   assert.ok(cerca(A.colorEval(0.5), h(0xB8BDC9)));
   assert.ok(cerca(A.colorEval(0), h(0xF28C38)));
-  assert.ok(cerca(A.colorEval(null), h(0x566074)));
+  assert.ok(cerca(A.colorEval(null), h(0x6A7690)));
 });
 
 test('grabación real python.js: preparar + disponer de la última iteración', () => {
