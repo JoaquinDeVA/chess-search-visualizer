@@ -100,6 +100,14 @@ Capas que dependen en este orden, nunca al revés: `datos.js` / `arbol.js` (deco
 ## Render bajo demanda y recorte (visor WebGPU)
 `comparar.js` (y el banco `visor/banco.js`) solo dibuja cuando cambia algo (cámara, iteración, foco o fundido); en reposo no pide fotogramas y el HUD pone «en reposo». `camara.corte()` recorta en el shader lo que queda detrás del objetivo al acercarse (grosor proporcional a `dist/dist0`). Las podas y la línea principal se dibujan desde listas ordenadas de los nodos afectados (`render.js`, `subir`), no sobre los 1,14 M. Medido en Chrome con `prueba.gpu(10)`: la espera por fotograma es ≈ 28 ms con el pase vacío y el dibujo suma ≈ 10 ms (aristas 6, nodos 4,5); el recorte ahorra 0–3 ms, no más.
 
+## Rendimiento medido (v4, 1,14 M nodos)
+
+Comando: servir `demo/` con `python3 -m http.server` (en `demo/`), abrir `http://localhost:8000/visor/render.html` en Chrome y ejecutar
+en la consola `await window.prueba.medir(8)`. Cambia de iteración cada 120 ms y de foco cada 200 ms. Resultado (portátil con GPU AMD,
+fase 3 del plan): 60,0 fps (el límite del monitor), 479 fotogramas, 0 por encima de 20 ms. Sin esperar al refresco, `await window.prueba.gpu(20)`
+da ≈ 13 ms de GPU por fotograma tras el recorte y las listas de podas (≈ 22 ms antes; varía con la carga del equipo). Preparación en CPU ≈ 400 ms.
+El visor completo (`index.html`) no se ha medido con rAF en esta sesión: el Chrome usado iba a ≈ 1 fps de rAF, y su render es el mismo.
+
 ## Paleta y formas del visor WebGPU
 
 Fondo gris carbón `#17181B`. Evaluación en el eje azul (`#4D97FF`, ventaja blancas) – gris (`#B8BDC9`, igualdad) –
