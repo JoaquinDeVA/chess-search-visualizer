@@ -280,6 +280,7 @@
         v.panel.pintar(v.grab, Arbol.contadores(v.grab, hasta), tReal);
         señalar(v, ahora);
         const fijado = v.fijado >= 0 ? v.fijado : v.escena.foco;
+        v.panel.nodo(fijado >= 0 ? Arbol.describir(v.grab, fijado) : null, fijado >= 0 && v.escena.lineaNodos.includes(fijado));
         if (fijado >= 0) v.panel.tablero(Arbol.fen(v.grab, fijado), Arbol.uci(v.grab.nodos, fijado));
         else if (fin) v.panel.tablero(v.grab.meta.fen, v.grab.meta.jugada.uci);
         else v.panel.tablero(v.grab.meta.fen, null);

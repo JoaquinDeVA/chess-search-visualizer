@@ -27,6 +27,29 @@
 
   const casilla = s => (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97);
 
+  const CLASES = {
+    raiz: 'Posición de partida', terminal: 'Fin de partida', nula: 'Prueba de pasar el turno',
+    final: 'Final de una base de datos', quiescencia: 'Captura revisada a fondo', tabla: 'Ya vista por otro camino',
+    rfp: 'Valorada de un vistazo', corta: 'Mirada menos a fondo', evaluada: 'Posición evaluada',
+    abierta: 'Se abre para mirar más allá',
+  };
+  const esc = t => String(t).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+
+  // Líneas de la tarjeta de un nodo (salida de Arbol.describir), en HTML. `enLinea`: es de la línea elegida.
+  function textoNodo(d, enLinea) {
+    const jugada = d.clase === 'raiz' ? '' : d.uci ? (d.pieza ? d.pieza + ' ' : '') + d.uci.slice(0, 2) + ' → ' + d.uci.slice(2, 4) : 'Pasa el turno';
+    const l = [];
+    if (jugada) l.push('<b>' + esc(jugada) + '</b>');
+    l.push(CLASES[d.clase]);
+    if (d.ply > 0) l.push('A ' + d.ply + (d.ply === 1 ? ' jugada' : ' jugadas') + ' de la posición de partida');
+    if (d.valor !== null) l.push('Valoración: <b>' + dec(d.valor, 2) + '</b> (de 0 a 1)');
+    if (d.descartadas > 0) {
+      l.push('Descartó ' + d.descartadas + ' de ' + d.legales + ' jugadas' + (d.futiles > 0 ? ' (' + d.futiles + ' por futility)' : ''));
+    }
+    if (enLinea) l.push('En la línea elegida');
+    return l.map(x => '<div>' + x + '</div>').join('');
+  }
+
   function crearPanel(raiz, tableroEl) {
     tableroEl = tableroEl || document.getElementById('tablero');
     raiz.innerHTML =
@@ -52,8 +75,8 @@
     const barra = raiz.querySelector('.reloj div');
     const pie = raiz.querySelector('.pie');
     const juega = raiz.querySelector('.juega');
-    tableroEl.innerHTML = '<div class="rejilla"></div>';
-    const rejilla = tableroEl.firstChild;
+    tableroEl.innerHTML = '<div class="rejilla"></div><div class="nodo" hidden></div>';
+    const rejilla = tableroEl.firstChild, nodoEl = tableroEl.lastChild;
     const celdas = [];
     for (let i = 0; i < 64; i++) {
       const d = document.createElement('div');
@@ -104,6 +127,13 @@
         pie.style.display = fin && m.sin_poda > c.evaluados ? '' : 'none';
         q('juega').textContent = fin ? 'Juega ' + sanEs(m.jugada.san) : '';
         juega.style.visibility = fin ? '' : 'hidden';
+      },
+
+      // Tarjeta bajo el tablero con lo que es un nodo (Arbol.describir); null la oculta.
+      nodo(descripcion, enLinea) {
+        nodoEl.hidden = !descripcion;
+        const html = descripcion ? textoNodo(descripcion, enLinea) : '';
+        if (nodoEl.innerHTML !== html) nodoEl.innerHTML = html;
       },
 
       // Dibuja el tablero de un FEN y marca origen y destino de la jugada (UCI), si la hay.

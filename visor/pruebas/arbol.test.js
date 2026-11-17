@@ -174,3 +174,27 @@ test('grabación real ampliado.js: se abre y la línea se encuentra', async () =
   const p = A.disponer(a, u.primero, u.ultimo);
   assert.ok(!p.some(Number.isNaN));
 });
+
+test('piezaEn lee la pieza de una casilla del FEN', () => {
+  const f = 'rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10';
+  assert.strictEqual(A.piezaEn(f, 'g5'), 'Alfil');
+  assert.strictEqual(A.piezaEn(f, 'e1'), 'Rey');
+  assert.strictEqual(A.piezaEn(f, 'a8'), 'Torre');
+  assert.strictEqual(A.piezaEn(f, 'h8'), 'Torre');
+  assert.strictEqual(A.piezaEn(f, 'd4'), null);
+  assert.strictEqual(A.piezaEn('', 'd4'), null);
+});
+
+test('describir dice qué es un nodo con los criterios del color', () => {
+  const g = sintetica();
+  g.nodos.fen[3] = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+  const raiz = A.describir(g, 2);
+  assert.deepStrictEqual([raiz.clase, raiz.ply, raiz.uci, raiz.valor, raiz.descartadas, raiz.legales], ['raiz', 0, null, null, 18, 20]);
+  const e4 = A.describir(g, 3);
+  assert.deepStrictEqual([e4.clase, e4.uci, e4.pieza, e4.valor], ['evaluada', 'e2e4', 'Peón', 0.7]);
+  assert.strictEqual(A.describir(g, 4).clase, 'abierta');      // sin evaluación propia y con hijos
+  assert.strictEqual(A.describir(g, 5).clase, 'final');        // la marca de final gana a la quiescencia
+  assert.strictEqual(A.describir(g, 6).clase, 'terminal');     // y el terminal, a la de final
+  g.nodos.futiles = [0, 0, 5, 0, 0, 0, 0];
+  assert.strictEqual(A.describir(g, 2).futiles, 5);
+});

@@ -44,6 +44,12 @@ Arranca en pausa, con Red del curso y la cámara libre (arrastrar para girar, ru
 Cambiar de vista vuelve al principio, en pausa. La línea «Sin descartar nada habría mirado…» solo
 aparece al final.
 
+Bajo el tablero, una tarjeta dice qué es el nodo enfocado o el que está bajo el cursor: la jugada, de qué
+tipo es, a cuántas jugadas queda de la posición de partida, su valoración (de 0 a 1, la del bando que
+busca), cuántas jugadas descartó y si está en la línea elegida. La valoración de `datos/v4.js` sale del
+motor en centipeones y `grabar_rust_nucleo.py` la pasa a 0..1 (`1 / (1 + e^(−cp / 173,72))`), como las
+demás grabaciones.
+
 En las vistas sueltas el reloj de cada grabación ocupa toda la reproducción; en Comparar las
 dos comparten reloj, para que se vea cuál acaba antes.
 
