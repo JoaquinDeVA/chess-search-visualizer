@@ -61,6 +61,8 @@ dos comparten reloj, para que se vea cuál acaba antes.
 | 6 | Comparar |
 | F | pantalla completa |
 | clic en un nodo | acerca la cámara a sus ramas y atenúa el resto |
+| arrastrar / mayús + arrastrar o botón derecho / rueda | gira / desplaza / acerca |
+| Inicio o 0 | reencuadra el árbol |
 | Esc | cierra la ayuda; si está cerrada, vuelve a todo el árbol |
 | ↓ / ↑ | recorre la jugada elegida paso a paso |
 | C | cámara automática, sí o no |
@@ -70,19 +72,20 @@ dos comparten reloj, para que se vea cuál acaba antes.
 Colores del árbol (los mismos en el panel y en la ayuda; el eje azul-naranja se distingue con
 daltonismo):
 
-| Color | Qué es |
+| Color y forma | Qué es |
 |---|---|
-| naranja `#F28C38` → gris `#8A93A4` → azul `#4D97FF` | cómo ve la posición: mejor para negras, igualada, mejor para blancas |
+| azul `#4D97FF` → gris `#B8BDC9` → naranja `#F28C38`, disco | cómo ve la posición: mejor para blancas, igualada, mejor para negras |
 | gris oscuro `#566074` | posición que abre para mirar más allá (sin evaluación propia) |
-| verde agua `#3FCBAA` | capturas revisadas a fondo |
-| gris azulado `#46506A` | ya vista por otro camino |
-| amarillo `#F5D547` | prueba de pasar el turno |
-| violeta `#8F6BFF` | valorada de un vistazo (RFP: iba tan bien o tan mal que no miró sus jugadas; solo Rust v4) |
-| lima `#6FD08C` | mirada menos a fondo (LMR: jugada tardía buscada más corta y no hizo falta repetirla; IIR: sin jugada guardada en la tabla, un ply menos; solo Rust v4) |
-| rosa `#E27BD9` | final resuelto con una base de datos |
-| blanco, más grande | fin de partida (mate o tablas) |
-| trazos grises `#7A8499` | jugadas descartadas |
-| tubo blanco con halo | la jugada elegida y lo que espera después |
+| magenta `#D048C0` | capturas revisadas a fondo (quiescencia) |
+| anillo cian oscuro `#2A8C99` | ya vista por otro camino (tabla de transposición) |
+| rombo amarillo `#F5D547` | prueba de pasar el turno |
+| rombo violeta `#8F6BFF` | valorada de un vistazo (RFP: iba tan bien o tan mal que no miró sus jugadas; solo Rust v4) |
+| verde `#6FD08C` | mirada menos a fondo (LMR: jugada tardía buscada más corta y no hizo falta repetirla; IIR: sin jugada guardada en la tabla, un ply menos; solo Rust v4) |
+| coral `#E5484D` | final resuelto con una base de datos |
+| cuadrado blanco hueso `#D8D2BF` | fin de partida (mate o tablas) |
+| triángulo invertido gris `#7A8499` | jugada descartada |
+| triángulo invertido lavanda `#C4B5FC` | jugada saltada sin mirar (futility; solo Rust v4) |
+| arista blanca gruesa | la jugada elegida y lo que espera después |
 
 Vistas por URL:
 
@@ -90,8 +93,12 @@ Vistas por URL:
 - `&t=final` para abrir directamente en el estado final
 - `&dur=17.4` para cambiar la duración de la reproducción (en segundos; 17,4 por defecto)
 
+## Arquitectura del visor
+
+Capas que dependen en este orden, nunca al revés: `datos.js` / `arbol.js` (decodifican las grabaciones, índice de hijos, línea principal) → `estado.js` (vista, iteración, foco, suscripciones; sin DOM ni GPU) → `camara.js`, `paleta.js`, `shaders.wgsl.js`, `render.js` (WebGPU en bruto; el único que toca la GPU) → `escena.js` (une lienzo, render, cámara y estado de una grabación) → `panel.js`, `comparar.js`, `index.html` (UI: panel, barra, ayuda, teclas). Scripts clásicos, sin módulos ni three.js. Sin WebGPU el visor muestra un aviso legible. `visor/render.html` + `banco.js` es el banco de medida del render.
+
 ## Render bajo demanda y recorte (visor WebGPU)
-`visor/banco.js` solo dibuja cuando cambia algo (cámara, iteración, foco o fundido); en reposo no pide fotogramas y el HUD pone «en reposo». `camara.corte()` recorta en el shader lo que queda detrás del objetivo al acercarse (grosor proporcional a `dist/dist0`). Las podas y la línea principal se dibujan desde listas ordenadas de los nodos afectados (`render.js`, `subir`), no sobre los 1,14 M. Medido en Chrome con `prueba.gpu(10)`: la espera por fotograma es ≈ 28 ms con el pase vacío y el dibujo suma ≈ 10 ms (aristas 6, nodos 4,5); el recorte ahorra 0–3 ms, no más.
+`comparar.js` (y el banco `visor/banco.js`) solo dibuja cuando cambia algo (cámara, iteración, foco o fundido); en reposo no pide fotogramas y el HUD pone «en reposo». `camara.corte()` recorta en el shader lo que queda detrás del objetivo al acercarse (grosor proporcional a `dist/dist0`). Las podas y la línea principal se dibujan desde listas ordenadas de los nodos afectados (`render.js`, `subir`), no sobre los 1,14 M. Medido en Chrome con `prueba.gpu(10)`: la espera por fotograma es ≈ 28 ms con el pase vacío y el dibujo suma ≈ 10 ms (aristas 6, nodos 4,5); el recorte ahorra 0–3 ms, no más.
 
 ## Paleta y formas del visor WebGPU
 

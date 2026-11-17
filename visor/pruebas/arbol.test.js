@@ -85,7 +85,7 @@ test('reloj ida y vuelta', () => {
 
 test('contadores', () => {
   const c = A.contadores(sintetica(), 7);
-  assert.deepStrictEqual(c, { evaluados: 3, quiescencia: 1, podas: 19 + 18 + 16, tabla: 0, terminales: 1, finales: 2, nulas: 0, rfp: 0, cortas: 0, iteracion: 2 });
+  assert.deepStrictEqual(c, { evaluados: 3, quiescencia: 1, podas: 19 + 18 + 16, tabla: 0, terminales: 1, finales: 2, nulas: 0, rfp: 0, cortas: 0, futiles: 0, iteracion: 2 });
   assert.strictEqual(A.contadores(sintetica(), 2).iteracion, 1);
 });
 

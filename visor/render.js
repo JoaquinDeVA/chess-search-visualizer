@@ -98,7 +98,7 @@
       });
     }
 
-    // e = { vp, primero, cuenta (nodos de la iteración), visibles, plyMax, foco0, foco1, fundido, corte }
+    // e = { vp, primero, cuenta (nodos de la iteración), visibles, plyMax, foco0, foco1, fundido, corte, linea (false: sin la línea principal) }
     function escribirUniformes(e) {
       datosU.set(e.vp, 0);
       datosU.set([lienzo.width, lienzo.height, e.visibles, e.plyMax, e.foco0, e.foco1, e.fundido, PX_MIN, e.corte === undefined ? 1e9 : e.corte], 16);
@@ -129,7 +129,7 @@
         pase.setPipeline(pPodasFut); pase.draw(2, fc, 0, f0);
         pase.setPipeline(pTriPoda); pase.draw(3, nc, 0, n0);
         pase.setPipeline(pTriFut); pase.draw(3, fc, 0, f0);
-        pase.setPipeline(pLinea); pase.draw(6, lc, 0, l0);
+        if (e.linea !== false) { pase.setPipeline(pLinea); pase.draw(6, lc, 0, l0); }
         pase.setPipeline(pNodos); pase.draw(4, n, 0, e.primero);
       }
       pase.end();
@@ -146,6 +146,7 @@
     }
     async function identificarYa(e, x, y) {
       if (!grupo) return -1;
+      ajustarLienzo();   // si el lienzo cambió de tamaño desde el último dibujo, la textura de ids debe seguirlo
       const k = lienzo.width / Math.max(1, lienzo.clientWidth);
       const cx = Math.min(lienzo.width - 1, Math.max(0, Math.floor(x * k))), cy = Math.min(lienzo.height - 1, Math.max(0, Math.floor(y * k)));
       const px = Math.min(Math.max(0, lienzo.width - LADO), Math.max(0, cx - TOL)), py = Math.min(Math.max(0, lienzo.height - LADO), Math.max(0, cy - TOL));

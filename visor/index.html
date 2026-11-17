@@ -31,8 +31,9 @@
     </section>
     <section><h3>Explorar el árbol</h3>
       <dl>
-        <dt>arrastrar</dt><dd>girar</dd>
+        <dt>arrastrar</dt><dd>girar (con <kbd>Mayús</kbd>, o con el botón derecho, desplazar)</dd>
         <dt>rueda</dt><dd>acercar o alejar</dd>
+        <dt><kbd>Inicio</kbd> o <kbd>0</kbd></dt><dd>volver a ver el árbol entero</dd>
         <dt>clic en un nodo</dt><dd>acercarse a sus ramas</dd>
         <dt><kbd>Esc</kbd></dt><dd>volver a todo el árbol</dd>
         <dt><kbd>↓</kbd><kbd>↑</kbd></dt><dd>recorrer la jugada elegida</dd>
@@ -43,24 +44,24 @@
     <section><h3>Colores del árbol</h3>
       <dl class="leyenda">
         <dt><i class="muestra m-eval"></i></dt><dd>cómo ve la posición: <b class="t-negras">mejor para negras</b>, gris si está igualada, <b class="t-blancas">mejor para blancas</b></dd>
-        <dt><i class="muestra m-abierta"></i></dt><dd>posición que abre para mirar más allá</dd>
-        <dt><i class="muestra m-quies"></i></dt><dd>capturas revisadas a fondo</dd>
-        <dt><i class="muestra m-tabla"></i></dt><dd>ya vista por otro camino</dd>
-        <dt><i class="muestra m-nula"></i></dt><dd>prueba de pasar el turno</dd>
-        <dt><i class="muestra m-rfp"></i></dt><dd>valorada de un vistazo: iba tan bien o tan mal que no miró sus jugadas</dd>
-        <dt><i class="muestra m-corta"></i></dt><dd>mirada menos a fondo: jugada poco prometedora o sin pista guardada</dd>
+        <dt><i class="muestra m-abierta"></i></dt><dd>posición sin valorar, abierta para mirar más allá</dd>
+        <dt><i class="muestra m-quies"></i></dt><dd>capturas revisadas a fondo (quiescencia)</dd>
+        <dt><i class="muestra m-tabla"></i></dt><dd>anillo: ya vista por otro camino (tabla de transposición)</dd>
+        <dt><i class="muestra m-nula"></i></dt><dd>rombo amarillo: prueba de pasar el turno (null move)</dd>
+        <dt><i class="muestra m-rfp"></i></dt><dd>rombo violeta: valorada de un vistazo, iba tan bien o tan mal que no miró sus jugadas (RFP, reverse futility pruning)</dd>
+        <dt><i class="muestra m-corta"></i></dt><dd>mirada menos a fondo: jugada poco prometedora (LMR, late move reductions) o sin pista guardada (IIR, internal iterative reduction)</dd>
         <dt><i class="muestra m-final"></i></dt><dd>final resuelto con una base de datos</dd>
-        <dt><i class="muestra m-fin"></i></dt><dd>fin de partida (mate o tablas)</dd>
-        <dt><i class="muestra m-poda"></i></dt><dd>jugadas descartadas</dd>
+        <dt><i class="muestra m-fin"></i></dt><dd>cuadrado: fin de partida (mate o tablas)</dd>
+        <dt><i class="muestra m-poda"></i></dt><dd>triángulo gris: jugadas descartadas</dd>
+        <dt><i class="muestra m-poda-fut"></i></dt><dd>triángulo lila: jugadas saltadas sin mirarlas, por poco que podían aportar (futility)</dd>
         <dt><i class="muestra m-linea"></i></dt><dd>la jugada elegida y lo que espera después</dd>
       </dl>
     </section>
   </div>
 </div>
+<div id="aviso-error" role="alert" hidden></div>
 <div id="aviso-grabaciones">No encuentro las grabaciones: ejecuta grabar/grabar.py (ver README)</div>
 
-<script src="vendor/three.min.js"></script>
-<script src="vendor/OrbitControls.js"></script>
 <script src="../datos/python.js"></script>
 <script src="../datos/curso.js"></script>
 <script src="../datos/rust.js"></script>
@@ -68,15 +69,29 @@
 <script src="../datos/v4.js"></script>
 <script src="datos.js"></script>
 <script src="arbol.js"></script>
+<script src="estado.js"></script>
+<script src="camara.js"></script>
+<script src="paleta.js"></script>
+<script src="shaders.wgsl.js"></script>
+<script src="render.js"></script>
 <script src="escena.js"></script>
 <script src="panel.js"></script>
 <script src="comparar.js"></script>
 <script>
+  // Muestra un error legible sobre el visor. Sin WebGPU, el respaldo es el vídeo del README.
+  window.avisarError = function (err) {
+    console.error(err);
+    const el = document.getElementById('aviso-error');
+    el.textContent = !navigator.gpu
+      ? 'Este navegador no tiene WebGPU: usa Chrome o Edge recientes, o mira el vídeo del README.'
+      : 'No se pudo dibujar el árbol: ' + (err && err.message ? err.message : err);
+    el.hidden = false;
+  };
   if (!window.GRABACIONES || Object.keys(window.GRABACIONES).length === 0) {
     document.getElementById('aviso-grabaciones').style.display = 'flex';
   } else {
     // las grabaciones compactas se descomprimen antes de empezar
-    Promise.all(Object.values(window.GRABACIONES).map(Arbol.abrir)).then(iniciar);
+    Promise.all(Object.values(window.GRABACIONES).map(Arbol.abrir)).then(iniciar).catch(window.avisarError);
   }
 </script>
 </body>

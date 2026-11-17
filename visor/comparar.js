@@ -1,10 +1,8 @@
-// Reproducción, vista comparada y recorrido de cámara. Script clásico: window.iniciar.
+// Reproducción, vista comparada y bucle de dibujo bajo demanda. Script clásico: window.iniciar.
 (function () {
   'use strict';
 
   const dec = (x, d) => x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const suave = x => x * x * (3 - 2 * x);   // smoothstep
-  const lerpV = (a, b, t) => a.clone().lerp(b, t);
 
   function formatoMs(us) {
     if (us < 10) return dec(us, 1) + ' µs';
@@ -52,14 +50,18 @@
       fragmento.append(cont, izq, tabEl);
       const v = { nombre, grab, cont, fragmento, elementos: [cont, izq, tabEl], ratonX: null, ratonY: null,
         panel: crearPanel(panelEl, tabEl), reloj: Arbol.reloj(grab, DUR), escena: null,
-        fijado: -1, tFijado: 0, pasoLinea: -1 };
+        fijado: -1, tFijado: 0, buscando: false, pasoLinea: -1 };
       ventanas[nombre] = v;
       return v;
     }
 
     function colocar(v, vista) {
       vista.append(...v.elementos);
-      if (!v.escena) v.escena = crearEscena(v.cont, v.grab, {});
+      if (!v.escena) {
+        v.escena = crearEscena(v.cont, v.grab, { vista: v.nombre });
+        v.escena.listo.then(pedir, avisarError);
+        v.escena.perdido.then(i => avisarError(new Error('Se perdió la GPU (' + (i.message || i.reason) + '). Recarga la página.')));
+      }
       const derecha = modo === 'comparar' && vista === vistas.b;
       v.elementos[1].classList.toggle('der', derecha);
       v.elementos[2].classList.toggle('der', derecha);
@@ -76,6 +78,7 @@
       const nombres = modo === 'comparar' ? par : [modo];
       activas = nombres.map(ventana);
       activas.forEach((v, i) => colocar(v, i === 0 ? vistas.a : vistas.b));
+      pedir();
       const presupuestos = activas.map(v => v.grab.meta.presupuesto_s);
       titulo.textContent = presupuestos[0] === presupuestos[1]
         ? 'A los dos les daban ' + dec(presupuestos[0], 0) + ' s' : 'Comparar';
@@ -128,6 +131,7 @@
 
     let finReal = 1, tRepro = final ? DUR : 0, pausa = true, tour = false, lineaOn = true, arrastrando = false;
     let marcas = [], plyMax = 1;
+    let ultimo = performance.now(), pendiente = false, seguia = false;   // bucle de dibujo
 
     // ---- línea de tiempo: ▶/❚❚ y un deslizador para todo el recorrido
     const barra = document.getElementById('linea-tiempo');
@@ -186,30 +190,37 @@
     }
     function soltar() { activas.forEach(v => { v.pasoLinea = -1; v.escena.soltarFoco(); }); }
 
-    // ---- ratón: se vuelve a señalar el nodo cada poco (la cámara se mueve)
+    // ---- ratón: el lienzo mueve la cámara; aquí el clic enfoca y el cursor señala nodos (se repite cada poco: la cámara se mueve)
     for (const vista of [vistas.a, vistas.b]) {
       let abajo = null;
-      vista.addEventListener('pointerdown', e => {
-        abajo = { x: e.clientX, y: e.clientY };
-        activas.forEach(v => { if (v.vista === vista) v.escena.pararVuelo(); });
-      });
+      vista.addEventListener('pointerdown', e => { abajo = { x: e.clientX, y: e.clientY }; tour = false; });
       vista.addEventListener('pointerup', e => {
         // un clic sin arrastrar enfoca el nodo que hay debajo
-        if (!abajo || e.button !== 0 || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 5) return;
-        const r = vista.getBoundingClientRect();
+        if (!abajo || e.button !== 0 || e.shiftKey || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > 5) return;
         const v = activas.find(x => x.vista === vista);
-        const g = v ? v.escena.nodoBajoRaton(e.clientX - r.left, e.clientY - r.top) : -1;
-        if (g >= 0) { v.pasoLinea = -1; enfocar(v, g); }
+        if (!v) return;
+        v.escena.nodoBajoRaton(e.clientX, e.clientY).then(g => {
+          if (g >= 0) { v.pasoLinea = -1; enfocar(v, g); pedir(); }
+        });
       });
       vista.addEventListener('mousemove', e => {
-        const r = vista.getBoundingClientRect();
         const v = activas.find(x => x.vista === vista);
-        if (v) { v.ratonX = e.clientX - r.left; v.ratonY = e.clientY - r.top; }
+        if (!v) return;
+        v.ratonX = e.clientX; v.ratonY = e.clientY;
+        const resta = 100 - (performance.now() - v.tFijado);
+        if (!v.buscando && resta <= 0) pedir();
+        else if (!v.espera) v.espera = setTimeout(() => { v.espera = 0; pedir(); }, Math.max(0, resta));
+
       });
-      vista.addEventListener('mouseleave', () => activas.forEach(v => { if (v.vista === vista) v.ratonX = null; }));
-      // tocar el ratón (arrastrar o rueda) pasa la cámara a manos del usuario
-      vista.addEventListener('pointerdown', () => { tour = false; });
-      vista.addEventListener('wheel', () => { tour = false; activas.forEach(v => { if (v.vista === vista) v.escena.pararVuelo(); }); }, { passive: true });
+      vista.addEventListener('mouseleave', () => { activas.forEach(v => { if (v.vista === vista) { v.ratonX = null; v.fijado = -1; } }); pedir(); });
+      vista.addEventListener('wheel', () => { tour = false; }, { passive: true });
+    }
+    // el nodo bajo el cursor se busca como mucho diez veces por segundo (con millones de nodos cuesta)
+    function señalar(v, ahora) {
+      if (v.ratonX === null) { v.fijado = -1; return; }
+      if (v.buscando || ahora - v.tFijado < 100) return;
+      v.buscando = true; v.tFijado = ahora;
+      v.escena.nodoBajoRaton(v.ratonX, v.ratonY).then(g => { v.buscando = false; if (v.ratonX !== null && g !== v.fijado) { v.fijado = g; pedir(); } });
     }
 
     // ---- teclado
@@ -225,6 +236,7 @@
       }
       else if (k === 'c' || k === 'C') tour = !tour;
       else if (k === 'l' || k === 'L') lineaOn = !lineaOn;
+      else if (k === 'Home' || k === '0') { tour = false; activas.forEach(v => v.escena.irACasa()); }
       else if (k === 'f' || k === 'F') {
         if (document.fullscreenElement) document.exitFullscreen();
         else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
@@ -241,38 +253,12 @@
       else if (k === 'Escape') { if (!ayuda.hidden) verAyuda(false); else soltar(); }
     });
 
-    // ---- recorrido de cámara: fotogramas clave con suavizado entre cada par
-    const DIR0 = new THREE.Vector3(0.55, 0.45, 1).normalize();
-    const DIR1 = new THREE.Vector3(0.9, 0.35, 0.6).normalize();
-    const DIR2 = new THREE.Vector3(-0.5, 0.3, 1).normalize();
-    const DIR3 = new THREE.Vector3(0.25, 0.9, 0.45).normalize();   // ligeramente cenital
-    function claves(info, radio) {
-      radio *= info.estrecha ? 1.7 : 1;   // en un lienzo estrecho hace falta más distancia para que quepa
-      const rama = info.finLinea || info.centro;
-      return [
-        { t: 0, objetivo: info.raiz, dir: DIR0, dist: 15 },
-        { t: 0.3, objetivo: info.centro, dir: DIR1, dist: 2.2 * radio },
-        { t: 0.7, objetivo: rama, dir: DIR2, dist: Math.min(14, Math.max(7, 0.5 * radio)) },
-        { t: 1, objetivo: info.centro, dir: DIR3, dist: 2 * radio },
-      ];
-    }
-    function recorrido(escena, p, radio) {
-      escena.info.estrecha = escena.camara.aspect < 1;
-      const ks = claves(escena.info, radio);
-      let i = 0;
-      while (i < ks.length - 2 && p > ks[i + 1].t) i++;
-      const a = ks[i], b = ks[i + 1];
-      const f = suave(Math.min(1, Math.max(0, (p - a.t) / (b.t - a.t))));
-      const objetivo = lerpV(a.objetivo, b.objetivo, f);
-      const dir = lerpV(a.dir, b.dir, f).normalize();
-      const dist = a.dist + (b.dist - a.dist) * f;
-      escena.controles.target.copy(objetivo);
-      escena.camara.position.copy(objetivo).addScaledVector(dir, dist);
-    }
-
-    let ultimo = performance.now();
+    // ---- bucle: se dibuja solo cuando algo cambia (reproducción, cámara automática, arrastre, fundido o vuelo)
+    // y en reposo no hay fotogramas. pedir() pide uno; el bucle sigue solo mientras haga falta.
+    function pedir() { if (!pendiente) { pendiente = true; requestAnimationFrame(bucle); } }
     function bucle(ahora) {
-      const dt = Math.min(0.1, (ahora - ultimo) / 1000);
+      pendiente = false;
+      const dt = seguia ? Math.min(0.1, (ahora - ultimo) / 1000) : 0;   // tras un reposo, el primer fotograma no avanza el tiempo
       ultimo = ahora;
       if (!pausa && !arrastrando) { tRepro += dt; if (tRepro >= DUR) { tRepro = DUR; pausa = true; } }
       const reproducido = Math.min(tRepro, DUR);
@@ -283,6 +269,7 @@
       etiqueta.textContent = dec(tRealComun, 1) + ' s';
       // misma escala en todas las vistas: el árbol pequeño se ve pequeño
       const radioComun = Math.max(...activas.map(v => v.escena.info.radio));
+      let anima = false;
       for (const v of activas) {
         const total = v.grab.meta.tiempo_real_s;
         const tReal = Math.min(total, tRealComun);
@@ -291,19 +278,23 @@
         v.escena.mostrarHasta(hasta);
         v.escena.iluminarLinea(fin && lineaOn);
         v.panel.pintar(v.grab, Arbol.contadores(v.grab, hasta), tReal);
-        // el nodo bajo el ratón se busca como mucho diez veces por segundo (con millones de nodos cuesta)
-        if (v.ratonX === null) v.fijado = -1;
-        else if (ahora - v.tFijado > 100) { v.fijado = v.escena.nodoBajoRaton(v.ratonX, v.ratonY); v.tFijado = ahora; }
+        señalar(v, ahora);
         const fijado = v.fijado >= 0 ? v.fijado : v.escena.foco;
         if (fijado >= 0) v.panel.tablero(Arbol.fen(v.grab, fijado), Arbol.uci(v.grab.nodos, fijado));
         else if (fin) v.panel.tablero(v.grab.meta.fen, v.grab.meta.jugada.uci);
         else v.panel.tablero(v.grab.meta.fen, null);
-        if (tour) recorrido(v.escena, reproducido / DUR, radioComun);
+        if (tour) v.escena.recorrido(reproducido / DUR, radioComun);
         v.escena.actualizar(dt);
+        if (v.escena.animando()) anima = true;
       }
-      requestAnimationFrame(bucle);
+      seguia = !pausa || tour || arrastrando || anima;
+      if (seguia) pedir();
     }
-    requestAnimationFrame(bucle);
+    // todo lo que el usuario toca puede cambiar algo que ver
+    for (const ev of ['keydown', 'pointerdown', 'pointerup', 'input', 'change', 'resize']) window.addEventListener(ev, pedir, true);
+    window.addEventListener('pointermove', e => { if (e.buttons) pedir(); }, true);
+    window.addEventListener('wheel', pedir, { capture: true, passive: true });
+    pedir();
   }
 
   window.iniciar = iniciar;

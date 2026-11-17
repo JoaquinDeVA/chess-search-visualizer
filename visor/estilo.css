@@ -7,17 +7,18 @@
 
 /* Visor de la demo: escena a pantalla completa y tarjetas oscuras sobre ella (en el proyector, las
    tarjetas blancas deslumbran y quitan protagonismo al árbol).
-   Colores del árbol: los mismos que escena.js y arbol.js; si se cambian, cambiarlos en los tres sitios. */
+   Colores y formas del árbol: los mismos que paleta.js, arbol.js y shaders.wgsl.js; si se cambian, cambiarlos en los cuatro sitios. */
 :root {
-  --fondo: #0D1117;
+  color-scheme: dark;
+  --fondo: #17181B;
   --tarjeta: rgba(22, 28, 38, 0.88); --borde: #2C3545;
   --texto: #E8ECF2; --texto-2: #A9B2C1; --texto-3: #7D8799;
   --control: #E8ECF2; --pista: #3A4458;
   /* evaluación: naranja = mejor para negras, gris = igualada, azul = mejor para blancas */
-  --eval-negras: #F28C38; --eval-medio: #8A93A4; --eval-blancas: #4D97FF;
-  --abierta: #566074; --quies: #3FCBAA; --tabla: #46506A; --final: #E27BD9; --nula: #F5D547;
-  --rfp: #9B7BFF; --corta: #A6E05A;
-  --fin: #FFFFFF; --poda: #7A8499; --linea: #FFFFFF;
+  --eval-negras: #F28C38; --eval-medio: #B8BDC9; --eval-blancas: #4D97FF;
+  --abierta: #566074; --quies: #D048C0; --tabla: #2A8C99; --final: #E5484D; --nula: #F5D547;
+  --rfp: #8F6BFF; --corta: #6FD08C;
+  --fin: #D8D2BF; --poda: #7A8499; --futil: #C4B5FC; --linea: #FFFFFF;
   /* las dos vistas de la comparada: izquierda azul, derecha naranja */
   --vista-a: #4D97FF; --vista-b: #F28C38;
   --radio: 12px; --radio-control: 8px;
@@ -187,13 +188,16 @@ kbd {
 .m-eval { width: 1.6em; border-radius: 0.4em; background: linear-gradient(90deg, var(--eval-negras), var(--eval-medio), var(--eval-blancas)); }
 .m-abierta { background: var(--abierta); }
 .m-quies { background: var(--quies); width: 0.55em; height: 0.55em; vertical-align: 0.08em; }   /* más pequeñas en el árbol */
-.m-tabla { background: var(--tabla); }
+.m-tabla { background: transparent; border: 2px solid var(--tabla); box-shadow: none; }   /* anillo, como en el árbol */
 .m-final { background: var(--final); }
+.m-nula, .m-rfp { border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); width: 0.95em; height: 0.95em; vertical-align: -0.1em; }   /* rombo */
 .m-nula { background: var(--nula); }
 .m-rfp { background: var(--rfp); }
 .m-corta { background: var(--corta); }
-.m-fin { background: var(--fin); width: 0.95em; height: 0.95em; vertical-align: -0.1em; }   /* más grandes en el árbol */
-.m-poda { width: 0.9em; height: 3px; border-radius: 2px; vertical-align: 0.25em; background: var(--poda); box-shadow: none; }
+.m-fin { background: var(--fin); border-radius: 0; width: 0.8em; height: 0.8em; }   /* cuadrado */
+.m-poda, .m-poda-fut { border-radius: 0; box-shadow: none; clip-path: polygon(0 0, 100% 0, 50% 100%); width: 0.8em; height: 0.7em; vertical-align: 0.05em; }   /* triángulo invertido */
+.m-poda { background: var(--poda); }
+.m-poda-fut { background: var(--futil); }
 .m-linea { width: 1.4em; height: 6px; border-radius: 3px; vertical-align: 0.18em; background: var(--linea); box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.35); }
 
 /* en pantallas bajas (portátil, 1366 × 768) todo se compacta para dejar sitio al árbol */
@@ -221,4 +225,14 @@ kbd {
   #linea-tiempo { bottom: 10px; gap: 12px; }
   #ayuda { bottom: 84px; font-size: 15px; padding: 14px 20px 16px; }
   .ayuda-grupos { gap: 20px; }
+}
+
+/* subfila del panel: un caso particular de la fila de arriba */
+.panel .fila.sub { padding-left: 1.2em; font-size: 0.92em; }
+
+/* error al preparar el visor (sin WebGPU, GPU perdida, grabación ilegible) */
+#aviso-error {
+  position: fixed; left: 50%; top: 40%; transform: translateX(-50%); z-index: 20; max-width: min(620px, calc(100vw - 32px));
+  padding: 18px 24px; border-radius: var(--radio); border: 1px solid var(--borde); background: var(--tarjeta);
+  color: var(--texto); font-size: 18px; line-height: 1.5; text-align: center; box-shadow: var(--sombra);
 }

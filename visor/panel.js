@@ -38,6 +38,7 @@
       '<div class="fila"><span>Mira por delante</span><b data-k="prof"></b></div>' +
       '<div class="fila"><span><i class="muestra m-quies"></i>Capturas revisadas a fondo</span><b data-k="quies"></b></div>' +
       '<div class="fila"><span><i class="muestra m-poda"></i>Jugadas descartadas</span><b data-k="podas"></b></div>' +
+      '<div class="fila sub"><span><i class="muestra m-poda-fut"></i>Saltadas sin mirar (futility)</span><b data-k="futiles"></b></div>' +
       '<div class="fila"><span><i class="muestra m-tabla"></i>Ya vistas por otro camino</span><b data-k="tabla"></b></div>' +
       '<div class="fila final"><span><i class="muestra m-final"></i>Finales de una base de datos</span><b data-k="finales"></b></div>' +
       '<div class="fila nula"><span><i class="muestra m-nula"></i>Pruebas de pasar el turno</span><b data-k="nulas"></b></div>' +
@@ -79,6 +80,8 @@
           (interrumpida ? ' <span class="aviso">(a medias)</span>' : '');
         q('quies').textContent = num(c.quiescencia);
         q('podas').textContent = num(c.podas);
+        q('futiles').textContent = num(c.futiles);
+        q('futiles').parentNode.style.display = grabacion.nodos.futiles ? '' : 'none';   // solo las grabaciones de Rust v4 la registran
         q('tabla').textContent = num(c.tabla);
         q('finales').textContent = num(c.finales);
         q('finales').parentNode.style.display = m.extras === false ? 'none' : '';   // el bot del curso no las tenía

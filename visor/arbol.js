@@ -75,7 +75,7 @@
     const c = grabacion.nodos;
     let cache = cacheContadores.get(c);
     if (!cache || cache.hasta > hasta) {
-      cache = { hasta: 0, r: { evaluados: 0, quiescencia: 0, podas: 0, tabla: 0, terminales: 0, finales: 0, nulas: 0, rfp: 0, cortas: 0, iteracion: 0 } };
+      cache = { hasta: 0, r: { evaluados: 0, quiescencia: 0, podas: 0, tabla: 0, terminales: 0, finales: 0, nulas: 0, rfp: 0, cortas: 0, futiles: 0, iteracion: 0 } };
       cacheContadores.set(c, cache);
     }
     const r = cache.r;
@@ -89,6 +89,7 @@
       else if (c.tipo[i] === 5 || c.tipo[i] === 7) r.cortas++;
       if (c.final && c.final[i]) r.finales++;
       if (c.abiertos[i] > 0) r.podas += Math.max(0, c.legales[i] - c.abiertos[i]);
+      if (c.futiles) r.futiles += c.futiles[i];   // las podas por futility, ya incluidas en `podas`
     }
     cache.hasta = hasta;
     r.iteracion = hasta > 0 ? c.iter[hasta - 1] : 0;
