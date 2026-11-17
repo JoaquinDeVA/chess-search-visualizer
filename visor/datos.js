@@ -80,6 +80,8 @@
         const it = iters.find(x => x.profundidad === k);
         return it ? { primero: it.primero, ultimo: it.ultimo } : null;
       },
+      // de ellas, las que saltó la futility (0 en las grabaciones sin esa columna)
+      futiles(i) { return c.futiles ? c.futiles[i] : 0; },
       // jugadas descartadas en el nodo (solo si se abrió)
       podas(i) {
         return c.abiertos[i] > 0 ? Math.max(0, c.legales[i] - c.abiertos[i]) : 0;

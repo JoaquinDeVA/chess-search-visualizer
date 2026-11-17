@@ -19,13 +19,19 @@ struct U {
 @group(0) @binding(2) var<storage, read> datosNodo: array<u32>;      // ply (8 bits) | tipo << 8 | esLinea << 16
 @group(0) @binding(3) var<storage, read> color: array<u32>;     // RGBA8
 @group(0) @binding(4) var<storage, read> padre: array<i32>;     // nodo global del padre, -1 en la raíz
-@group(0) @binding(5) var<storage, read> poda: array<f32>;      // jugadas descartadas en el nodo
+@group(0) @binding(5) var<storage, read> poda: array<f32>;      // jugadas descartadas en el nodo (todas las causas)
+@group(0) @binding(6) var<storage, read> futiles: array<f32>;   // de ellas, las saltadas por futility
+
+override futil: u32 = 0u;   // 1: dibuja las podas por futility; 0: las demás (cortes beta)
 
 const FONDO = vec3f(0.090, 0.094, 0.106);   // gris carbón #17181B (el mismo que render.js y render.html)
 const APAGADO = 0.85;
 const FUERA = vec4f(2.0, 2.0, 2.0, 1.0);
 
 fn punto(i: u32) -> vec3f { return vec3f(pos[3u * i], pos[3u * i + 1u], pos[3u * i + 2u]); }
+// jugadas descartadas del nodo en la causa que dibuja esta pipeline
+fn cuentaPoda(i: u32) -> f32 { return select(poda[i] - futiles[i], futiles[i], futil == 1u); }
+fn colorPoda() -> vec3f { return select(vec3f(0.478, 0.518, 0.600), vec3f(0.77, 0.71, 0.99), futil == 1u); }
 fn esLinea(i: u32) -> bool { return ((datosNodo[i] >> 16u) & 1u) == 1u; }
 fn oculto(i: u32) -> bool { return f32(i) >= u.visibles || f32(datosNodo[i] & 255u) > u.plyMax; }
 fn apagado(i: u32) -> bool { return u.foco0 >= 0.0 && (f32(i) < u.foco0 || f32(i) >= u.foco1); }
@@ -97,7 +103,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
 
 @vertex fn vsPoda(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SalidaLinea {
   var o: SalidaLinea;
-  let n = poda[i];
+  let n = cuentaPoda(i);
   if (n <= 0.0 || oculto(i)) { o.p = FUERA; return o; }
   let a = punto(i);
   var d = vec3f(a.x, 0.0, a.z);
@@ -106,7 +112,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   d.y = -0.6;
   let b = a + normalize(d) * (1.0 + log2(n));
   o.p = u.vp * vec4f(select(a, b, v == 1u), 1.0);
-  o.c = vec4f(atenuar(vec3f(0.478, 0.518, 0.600), i), 0.45 * u.fundido);
+  o.c = vec4f(atenuar(colorPoda(), i), 0.45 * u.fundido);
   return o;
 }
 
@@ -133,7 +139,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
 @vertex fn vsPodaTri(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SalidaLinea {
   var t = array<vec2f, 3>(vec2f(-1, 1), vec2f(1, 1), vec2f(0, -1));
   var o: SalidaLinea;
-  let n = poda[i];
+  let n = cuentaPoda(i);
   if (n <= 0.0 || oculto(i)) { o.p = FUERA; return o; }
   let a = punto(i);
   var d = vec3f(a.x, 0.0, a.z);
@@ -144,7 +150,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   c.x += t[v].x * 3.5 * 2.0 / u.pantalla.x * c.w;
   c.y += t[v].y * 3.5 * 2.0 / u.pantalla.y * c.w;
   o.p = c;
-  o.c = vec4f(atenuar(vec3f(0.478, 0.518, 0.600), i), 0.9 * u.fundido);
+  o.c = vec4f(atenuar(colorPoda(), i), 0.9 * u.fundido);
   return o;
 }
 

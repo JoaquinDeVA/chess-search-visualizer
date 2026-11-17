@@ -24,13 +24,13 @@
     const modulo = gpu.createShaderModule({ code: Shaders.WGSL });
     const layoutGrupo = gpu.createBindGroupLayout({
       entries: [{ binding: 0, visibility: GPUShaderStage.VERTEX, buffer: { type: 'uniform' } }]
-        .concat([1, 2, 3, 4, 5].map(binding => ({ binding, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }))),
+        .concat([1, 2, 3, 4, 5, 6].map(binding => ({ binding, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }))),
     });
     const layout = gpu.createPipelineLayout({ bindGroupLayouts: [layoutGrupo] });
 
-    const pipeline = (vs, fs, topologia, destino, extra) => gpu.createRenderPipeline({
+    const pipeline = (vs, fs, topologia, destino, extra, constantes) => gpu.createRenderPipeline({
       layout,
-      vertex: { module: modulo, entryPoint: vs },
+      vertex: { module: modulo, entryPoint: vs, constants: constantes },
       fragment: { module: modulo, entryPoint: fs, targets: [destino] },
       primitive: { topology: topologia },
       ...extra,
@@ -39,8 +39,10 @@
     const pNodos = pipeline('vsNodo', 'fsNodo', 'triangle-list', mezcla);
     const pAristas = pipeline('vsArista', 'fsLinea', 'line-list', mezcla);
     const pPodas = pipeline('vsPoda', 'fsLinea', 'line-list', mezcla);
+    const pPodasFut = pipeline('vsPoda', 'fsLinea', 'line-list', mezcla, {}, { futil: 1 });
     const pLinea = pipeline('vsLinea', 'fsLinea', 'triangle-list', mezcla);
     const pTriPoda = pipeline('vsPodaTri', 'fsLinea', 'triangle-list', mezcla);
+    const pTriFut = pipeline('vsPodaTri', 'fsLinea', 'triangle-list', mezcla, {}, { futil: 1 });
     const pIds = pipeline('vsNodo', 'fsId', 'triangle-list', { format: 'r32uint' },
       { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } });
 
@@ -70,11 +72,11 @@
     // Sube los datos por nodo global: pos (Float32 x3), meta (Uint32), color (Uint32), padre (Int32), poda (Float32).
     function subir(d) {
       if (buffers) for (const b of Object.values(buffers)) b.destroy();
-      buffers = { pos: subirBuffer(d.pos), meta: subirBuffer(d.meta), color: subirBuffer(d.color), padre: subirBuffer(d.padre), poda: subirBuffer(d.poda) };
+      buffers = { pos: subirBuffer(d.pos), meta: subirBuffer(d.meta), color: subirBuffer(d.color), padre: subirBuffer(d.padre), poda: subirBuffer(d.poda), futiles: subirBuffer(d.futiles) };
       grupo = gpu.createBindGroup({
         layout: layoutGrupo,
         entries: [{ binding: 0, resource: { buffer: uniformes } }].concat(
-          ['pos', 'meta', 'color', 'padre', 'poda'].map((k, i) => ({ binding: i + 1, resource: { buffer: buffers[k] } }))),
+          ['pos', 'meta', 'color', 'padre', 'poda', 'futiles'].map((k, i) => ({ binding: i + 1, resource: { buffer: buffers[k] } }))),
       });
     }
 
@@ -97,7 +99,9 @@
       if (n > 0) {
         pase.setPipeline(pAristas); pase.draw(2, n, 0, e.primero);
         pase.setPipeline(pPodas); pase.draw(2, n, 0, e.primero);
+        pase.setPipeline(pPodasFut); pase.draw(2, n, 0, e.primero);
         pase.setPipeline(pTriPoda); pase.draw(3, n, 0, e.primero);
+        pase.setPipeline(pTriFut); pase.draw(3, n, 0, e.primero);
         pase.setPipeline(pLinea); pase.draw(6, n, 0, e.primero);
         pase.setPipeline(pNodos); pase.draw(6, n, 0, e.primero);
       }
