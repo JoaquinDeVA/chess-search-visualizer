@@ -1,0 +1,46 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const Camara = require('../camara.js');
+
+test('el objetivo se proyecta al centro y por delante', () => {
+  const c = Camara.crear({ aspecto: 1.5 });
+  c.objetivo = [3, -2, 7];
+  const p = c.proyectar(c.objetivo);
+  assert.ok(Math.abs(p.x - 0.5) < 1e-5 && Math.abs(p.y - 0.5) < 1e-5);
+  assert.ok(p.w > 0);
+});
+
+test('un punto a la derecha del objetivo cae a la derecha en pantalla', () => {
+  const c = Camara.crear();
+  c.yaw = 0; c.pitch = 0;   // mira hacia -z desde +z: la derecha es +x
+  assert.ok(c.proyectar([5, 0, 0]).x > 0.5);
+  assert.ok(c.proyectar([0, 5, 0]).y < 0.5);   // arriba en el mundo, arriba en pantalla
+});
+
+test('encuadrar mete todos los puntos en pantalla', () => {
+  const c = Camara.crear({ aspecto: 1.8 });
+  const pos = new Float32Array([-40, 0, 0, 40, -30, 10, 5, 20, -25, 0, -50, 0]);
+  c.encuadrar(pos);
+  for (let i = 0; i < pos.length; i += 3) {
+    const p = c.proyectar([pos[i], pos[i + 1], pos[i + 2]]);
+    assert.ok(p.w > 0 && p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1, `punto ${i / 3} fuera: ${JSON.stringify(p)}`);
+  }
+});
+
+test('acercar reduce la distancia y orbitar acota el pitch', () => {
+  const c = Camara.crear();
+  const d = c.dist;
+  c.acercar(0.5);
+  assert.strictEqual(c.dist, d / 2);
+  c.orbitar(0, 10);
+  assert.ok(c.pitch < Math.PI / 2);
+  c.orbitar(0, -20);
+  assert.ok(c.pitch > -Math.PI / 2);
+});
+
+test('desplazar mueve el objetivo en el plano de la pantalla', () => {
+  const c = Camara.crear();
+  c.yaw = 0; c.pitch = 0;
+  c.desplazar(0.5, 0);   // arrastrar a la derecha mueve la escena a la derecha: el objetivo, a la izquierda
+  assert.ok(c.objetivo[0] < 0 && Math.abs(c.objetivo[1]) < 1e-9 && Math.abs(c.objetivo[2]) < 1e-9);
+});
