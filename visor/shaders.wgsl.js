@@ -16,16 +16,17 @@ struct U {
 };
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var<storage, read> pos: array<f32>;       // x,y,z por nodo global
-@group(0) @binding(2) var<storage, read> datosNodo: array<u32>;      // ply (8 bits) | tipo << 8
+@group(0) @binding(2) var<storage, read> datosNodo: array<u32>;      // ply (8 bits) | tipo << 8 | esLinea << 16
 @group(0) @binding(3) var<storage, read> color: array<u32>;     // RGBA8
 @group(0) @binding(4) var<storage, read> padre: array<i32>;     // nodo global del padre, -1 en la raíz
 @group(0) @binding(5) var<storage, read> poda: array<f32>;      // jugadas descartadas en el nodo
 
-const FONDO = vec3f(0.051, 0.067, 0.090);
+const FONDO = vec3f(0.090, 0.094, 0.106);   // gris carbón #17181B (el mismo que render.js y render.html)
 const APAGADO = 0.85;
 const FUERA = vec4f(2.0, 2.0, 2.0, 1.0);
 
 fn punto(i: u32) -> vec3f { return vec3f(pos[3u * i], pos[3u * i + 1u], pos[3u * i + 2u]); }
+fn esLinea(i: u32) -> bool { return ((datosNodo[i] >> 16u) & 1u) == 1u; }
 fn oculto(i: u32) -> bool { return f32(i) >= u.visibles || f32(datosNodo[i] & 255u) > u.plyMax; }
 fn apagado(i: u32) -> bool { return u.foco0 >= 0.0 && (f32(i) < u.foco0 || f32(i) >= u.foco1); }
 fn atenuar(c: vec3f, i: u32) -> vec3f { return select(c, mix(c, FONDO, APAGADO), apagado(i)); }
@@ -44,13 +45,23 @@ struct SalidaNodo {
   @location(0) uv: vec2f,
   @location(1) c: vec4f,
   @location(2) @interpolate(flat) id: u32,
+  @location(3) @interpolate(flat) tipo: u32,
 };
+
+// Silueta por tipo: disco (normal, quiescencia, cortas, IIR), anillo (tabla), cuadrado (terminal), rombo (nula y RFP).
+fn dentro(uv: vec2f, tipo: u32) -> bool {
+  if (tipo == 2u) { let d = dot(uv, uv); return d <= 1.0 && d >= 0.3; }
+  if (tipo == 3u) { return max(abs(uv.x), abs(uv.y)) <= 0.85; }
+  if (tipo == 4u || tipo == 6u) { return abs(uv.x) + abs(uv.y) <= 1.15; }
+  return dot(uv, uv) <= 1.0;
+}
 
 @vertex fn vsNodo(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SalidaNodo {
   var q = array<vec2f, 6>(vec2f(-1, -1), vec2f(1, -1), vec2f(1, 1), vec2f(-1, -1), vec2f(1, 1), vec2f(-1, 1));
   var o: SalidaNodo;
   o.id = i + 1u;
   o.uv = q[v];
+  o.tipo = (datosNodo[i] >> 8u) & 255u;
   if (oculto(i)) { o.p = FUERA; return o; }
   var clip = u.vp * vec4f(punto(i), 1.0);
   // radio en píxeles: tamaño del mundo proyectado, con mínimo
@@ -63,12 +74,12 @@ struct SalidaNodo {
 }
 
 @fragment fn fsNodo(e: SalidaNodo) -> @location(0) vec4f {
-  if (dot(e.uv, e.uv) > 1.0) { discard; }
+  if (!dentro(e.uv, e.tipo)) { discard; }
   return e.c;
 }
 
 @fragment fn fsId(e: SalidaNodo) -> @location(0) u32 {
-  if (dot(e.uv, e.uv) > 1.0) { discard; }
+  if (!dentro(e.uv, e.tipo)) { discard; }
   return e.id;
 }
 
@@ -80,7 +91,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   let pa = padre[i];
   if (pa < 0 || oculto(i)) { o.p = FUERA; return o; }
   o.p = u.vp * vec4f(select(punto(i), punto(u32(pa)), v == 0u), 1.0);
-  o.c = vec4f(atenuar(vec3f(0.165, 0.196, 0.259), i), 0.5 * u.fundido);
+  o.c = vec4f(atenuar(vec3f(0.19, 0.20, 0.23), i), 0.5 * u.fundido);
   return o;
 }
 
@@ -96,6 +107,44 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f };
   let b = a + normalize(d) * (1.0 + log2(n));
   o.p = u.vp * vec4f(select(a, b, v == 1u), 1.0);
   o.c = vec4f(atenuar(vec3f(0.478, 0.518, 0.600), i), 0.45 * u.fundido);
+  return o;
+}
+
+// variante principal: arista gruesa blanca (cuadrado entre el padre y el nodo, de ancho fijo en píxeles)
+@vertex fn vsLinea(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SalidaLinea {
+  var q = array<vec2f, 6>(vec2f(0, -1), vec2f(1, -1), vec2f(1, 1), vec2f(0, -1), vec2f(1, 1), vec2f(0, 1));
+  var o: SalidaLinea;
+  let pa = padre[i];
+  if (pa < 0 || !esLinea(i) || oculto(i)) { o.p = FUERA; return o; }
+  let ca = u.vp * vec4f(punto(u32(pa)), 1.0);
+  let cb = u.vp * vec4f(punto(i), 1.0);
+  if (ca.w <= 1e-4 || cb.w <= 1e-4) { o.p = FUERA; return o; }
+  let a = ca.xy / ca.w; let b = cb.xy / cb.w;
+  let dir = normalize((b - a) * u.pantalla + vec2f(1e-6, 0.0));
+  let lado = vec2f(-dir.y, dir.x) * q[v].y * 1.5 * 2.0 / u.pantalla;   // 1,5 px a cada lado
+  let base = mix(a, b, q[v].x) + lado;
+  let z = mix(ca.z / ca.w, cb.z / cb.w, q[v].x);
+  o.p = vec4f(base, z, 1.0);
+  o.c = vec4f(atenuar(vec3f(0.95, 0.95, 0.93), i), u.fundido);
+  return o;
+}
+
+// poda: triángulo invertido sólido al final del segmento
+@vertex fn vsPodaTri(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> SalidaLinea {
+  var t = array<vec2f, 3>(vec2f(-1, 1), vec2f(1, 1), vec2f(0, -1));
+  var o: SalidaLinea;
+  let n = poda[i];
+  if (n <= 0.0 || oculto(i)) { o.p = FUERA; return o; }
+  let a = punto(i);
+  var d = vec3f(a.x, 0.0, a.z);
+  let h = length(d);
+  d = select(vec3f(0.0), d / max(h, 1e-6), h > 1e-6);
+  d.y = -0.6;
+  var c = u.vp * vec4f(a + normalize(d) * (1.0 + log2(n)), 1.0);
+  c.x += t[v].x * 3.5 * 2.0 / u.pantalla.x * c.w;
+  c.y += t[v].y * 3.5 * 2.0 / u.pantalla.y * c.w;
+  o.p = c;
+  o.c = vec4f(atenuar(vec3f(0.478, 0.518, 0.600), i), 0.9 * u.fundido);
   return o;
 }
 

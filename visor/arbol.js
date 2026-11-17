@@ -98,7 +98,7 @@
   const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255].map(x => x / 255);
   // Paleta divergente para fondo oscuro, legible con daltonismo (eje azul-naranja) y con los dos
   // extremos igual de visibles: el azul de marca #003CA3 apenas se veía sobre el negro.
-  const AZUL = hex(0x4D97FF), GRIS = hex(0x8A93A4), NARANJA = hex(0xF28C38), SIN_EVAL = hex(0x566074);
+  const AZUL = hex(0x4D97FF), GRIS = hex(0xB8BDC9), NARANJA = hex(0xF28C38), SIN_EVAL = hex(0x566074);
 
   // Valor para el bando que busca (las blancas): naranja (0, mejor para negras) -> gris (0.5) ->
   // azul (1, mejor para blancas), lineal por tramos. Sin evaluación: gris pizarra (posición abierta).

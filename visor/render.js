@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const FONDO = { r: 0.051, g: 0.067, b: 0.090, a: 1 };
+  const FONDO = { r: 0.090, g: 0.094, b: 0.106, a: 1 };   // gris carbón #17181B, igual que el shader
   const PX_MIN = 2.5;   // diámetro mínimo de un nodo: que no desaparezca de lejos
   const ALPHA = {
     color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
@@ -39,6 +39,8 @@
     const pNodos = pipeline('vsNodo', 'fsNodo', 'triangle-list', mezcla);
     const pAristas = pipeline('vsArista', 'fsLinea', 'line-list', mezcla);
     const pPodas = pipeline('vsPoda', 'fsLinea', 'line-list', mezcla);
+    const pLinea = pipeline('vsLinea', 'fsLinea', 'triangle-list', mezcla);
+    const pTriPoda = pipeline('vsPodaTri', 'fsLinea', 'triangle-list', mezcla);
     const pIds = pipeline('vsNodo', 'fsId', 'triangle-list', { format: 'r32uint' },
       { depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' } });
 
@@ -95,6 +97,8 @@
       if (n > 0) {
         pase.setPipeline(pAristas); pase.draw(2, n, 0, e.primero);
         pase.setPipeline(pPodas); pase.draw(2, n, 0, e.primero);
+        pase.setPipeline(pTriPoda); pase.draw(3, n, 0, e.primero);
+        pase.setPipeline(pLinea); pase.draw(6, n, 0, e.primero);
         pase.setPipeline(pNodos); pase.draw(6, n, 0, e.primero);
       }
       pase.end();

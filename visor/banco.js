@@ -12,7 +12,7 @@
     const pos = new Float32Array(3 * n);
     for (const it of iters) pos.set(Arbol.disponer(arbol, it.primero, it.ultimo), 3 * it.primero);
     const meta = new Uint32Array(n), color = new Uint32Array(n), poda = new Float32Array(n);
-    for (let g = 0; g < n; g++) { meta[g] = c.ply[g] | c.tipo[g] << 8; color[g] = Paleta.colorNodo(c, g); poda[g] = arbol.podas(g); }
+    for (let g = 0; g < n; g++) { meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16; color[g] = Paleta.colorNodo(c, g); poda[g] = arbol.podas(g); }
     const tPrep = performance.now() - t0;
 
     const render = await Render.crear(lienzo);

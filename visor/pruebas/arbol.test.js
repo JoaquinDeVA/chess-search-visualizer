@@ -93,7 +93,7 @@ test('colorEval', () => {
   const cerca = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < 1e-6);
   const h = x => [x >> 16 & 255, x >> 8 & 255, x & 255].map(v => v / 255);
   assert.ok(cerca(A.colorEval(1), h(0x4D97FF)));
-  assert.ok(cerca(A.colorEval(0.5), h(0x8A93A4)));
+  assert.ok(cerca(A.colorEval(0.5), h(0xB8BDC9)));
   assert.ok(cerca(A.colorEval(0), h(0xF28C38)));
   assert.ok(cerca(A.colorEval(null), h(0x566074)));
 });

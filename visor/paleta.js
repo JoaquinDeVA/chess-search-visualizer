@@ -1,10 +1,10 @@
 // Color de cada nodo empaquetado en un u32 RGBA8 (r en el byte bajo, como lee unpack4x8unorm en WGSL).
-// Mismos colores que escena.js hasta la fase 4, que fija la paleta nueva. Script clásico: window.Paleta.
+// Paleta de la fase 4: los tipos no caen en el eje azul-naranja de la evaluación; el blanco de los terminales es hueso. Script clásico: window.Paleta.
 (function () {
   'use strict';
   const A = typeof module !== 'undefined' && module.exports ? require('./arbol.js') : window.Arbol;
 
-  const QUIESCENCIA = 0x3FCBAA, BLANCO = 0xFFFFFF, TABLA = 0x46506A, FINAL = 0xE27BD9,
+  const QUIESCENCIA = 0xD048C0, BLANCO = 0xE9E6DC, TABLA = 0x2A8C99, FINAL = 0xE5484D,
         NULA = 0xF5D547, RFP = 0x9B7BFF, CORTA = 0xA6E05A;
 
   const empaquetar = ([r, g, b]) => (Math.round(r * 255) | Math.round(g * 255) << 8 | Math.round(b * 255) << 16 | 255 << 24) >>> 0;
