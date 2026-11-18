@@ -46,11 +46,12 @@
       }
       izq.append(panelEl, prec);
       const tabEl = document.createElement('div'); tabEl.className = 'tablero';
+      const jugEl = document.createElement('div'); jugEl.className = 'jugadas';
       const fragmento = document.createDocumentFragment();
-      fragmento.append(cont, izq, tabEl);
-      const v = { nombre, grab, cont, fragmento, elementos: [cont, izq, tabEl], ratonX: null, ratonY: null,
-        panel: crearPanel(panelEl, tabEl), reloj: Arbol.reloj(grab, DUR), escena: null,
-        fijado: -1, tFijado: 0, buscando: false, pasoLinea: -1 };
+      fragmento.append(cont, izq, tabEl, jugEl);
+      const v = { nombre, grab, cont, fragmento, elementos: [cont, izq, tabEl, jugEl], ratonX: null, ratonY: null,
+        panel: crearPanel(panelEl, tabEl, jugEl), reloj: Arbol.reloj(grab, DUR), escena: null,
+        fijado: -1, tFijado: 0, buscando: false, pasoLinea: -1, claveJugadas: null };
       ventanas[nombre] = v;
       return v;
     }
@@ -65,6 +66,7 @@
       const derecha = modo === 'comparar' && vista === vistas.b;
       v.elementos[1].classList.toggle('der', derecha);
       v.elementos[2].classList.toggle('der', derecha);
+      v.elementos[3].classList.toggle('der', derecha);
       // en la comparada el panel tapa un lado: el encuadre usa el resto (ancho del panel + margen)
       const tapado = modo === 'comparar' ? v.elementos[1].offsetWidth + 20 : 0;
       v.escena.ajustar(derecha ? 0 : tapado, derecha ? tapado : 0);
@@ -191,6 +193,26 @@
       }
     }
     function soltar() { activas.forEach(v => { v.pasoLinea = -1; v.escena.soltarFoco(); }); }
+    // sube un nivel: al padre del nodo enfocado, o suelta si ya es de la primera jugada
+    function subir() {
+      for (const v of activas) {
+        const cam = v.escena.camino(v.escena.foco);
+        v.pasoLinea = -1;
+        if (cam.length > 2) enfocar(v, cam[cam.length - 2]); else { v.escena.soltarFoco(); }
+      }
+    }
+    // lista de jugadas de la rama enfocada: solo con la reproducción terminada y si cambió el foco
+    function jugadas(v, fin) {
+      const foco = v.escena.foco, clave = fin ? foco : null;
+      if (v.claveJugadas === clave) return;
+      v.claveJugadas = clave;
+      if (!fin) { v.panel.jugadas(null); return; }
+      const d = g => Arbol.describir(v.grab, g);
+      v.panel.jugadas({
+        camino: v.escena.camino(foco).map(g => ({ g, d: d(g) })),
+        filas: v.escena.hijosOrdenados(foco).map(h => ({ g: h.g, d: d(h.g), nodos: h.nodos, enLinea: h.enLinea })),
+      }, g => { if (g < 0) soltar(); else { v.pasoLinea = -1; enfocar(v, g); } pedir(); });
+    }
 
     // ---- ratón: el lienzo mueve la cámara; aquí el clic enfoca y el cursor señala nodos (se repite cada poco: la cámara se mueve)
     for (const vista of [vistas.a, vistas.b]) {
@@ -250,6 +272,7 @@
       else if (k === 'ArrowRight') tRepro = Math.min(DUR, tRepro + 1);
       else if (k === 'ArrowDown') { seguirLinea(1); e.preventDefault(); }
       else if (k === 'ArrowUp') { seguirLinea(-1); e.preventDefault(); }
+      else if (k === 'Backspace') { subir(); e.preventDefault(); }
       else if (k === 'h' || k === 'H') verAyuda(ayuda.hidden);
       // con la ayuda abierta, Esc solo la cierra; si no, suelta el nodo enfocado
       else if (k === 'Escape') { if (!ayuda.hidden) verAyuda(false); else soltar(); }
@@ -281,6 +304,7 @@
         v.escena.iluminarLinea(fin && lineaOn);
         v.panel.pintar(v.grab, Arbol.contadores(v.grab, hasta), tReal);
         señalar(v, ahora);
+        jugadas(v, fin);
         const fijado = v.fijado >= 0 ? v.fijado : v.escena.foco;
         v.panel.nodo(fijado >= 0 ? Arbol.describir(v.grab, fijado) : null, fijado >= 0 && v.escena.lineaNodos.includes(fijado));
         if (fijado >= 0) v.panel.tablero(Arbol.fen(v.grab, fijado), Arbol.uci(v.grab.nodos, fijado));

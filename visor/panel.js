@@ -50,7 +50,13 @@
     return l.map(x => '<div>' + x + '</div>').join('');
   }
 
-  function crearPanel(raiz, tableroEl) {
+  // Nombre corto de una jugada (salida de Arbol.describir): «Caballo c3 → b5».
+  function etiquetaJugada(d) {
+    return d.clase === 'raiz' ? 'Raíz' : d.uci ? (d.pieza ? d.pieza + ' ' : '') + d.uci.slice(0, 2) + ' → ' + d.uci.slice(2, 4) : 'Pasa el turno';
+  }
+  const rgb = c => 'rgb(' + c.map(x => Math.round(255 * x)).join(',') + ')';
+
+  function crearPanel(raiz, tableroEl, jugadasEl) {
     tableroEl = tableroEl || document.getElementById('tablero');
     raiz.innerHTML =
       '<h1></h1>' +
@@ -85,8 +91,38 @@
       celdas.push(d);
     }
     let fenPintado = null, jugadaPintada = null;
+    let elegir = null;
+    if (jugadasEl) {
+      jugadasEl.hidden = true;
+      // este bloque no es del lienzo: su ratón no debe girar la cámara ni enfocar el nodo que haya debajo
+      for (const ev of ['pointerdown', 'pointerup', 'mousemove', 'wheel']) jugadasEl.addEventListener(ev, e => e.stopPropagation());
+      jugadasEl.addEventListener('click', e => {
+        const b = e.target.closest('button[data-g]');
+        if (b && elegir) { elegir(Number(b.dataset.g)); b.blur(); }
+      });
+    }
 
     return {
+      // Rama enfocada: migas desde la raíz y lista de las jugadas siguientes, las más trabajadas primero.
+      // datos = { camino: [{ g, d }], filas: [{ g, d, nodos, enLinea }] } (d: Arbol.describir); null la oculta.
+      // alElegir(g) recibe el nodo pulsado (-1: la raíz, todo el árbol).
+      jugadas(datos, alElegir) {
+        if (!jugadasEl) return;
+        elegir = alElegir;
+        jugadasEl.hidden = !datos;
+        if (!datos) { jugadasEl.innerHTML = ''; return; }
+        const migas = ['<button data-g="-1">Raíz</button>']
+          .concat(datos.camino.slice(1).map(m => '<button data-g="' + m.g + '">' + esc(etiquetaJugada(m.d)) + '</button>'));
+        const filas = datos.filas.map(f =>
+          '<button class="jug' + (f.enLinea ? ' linea' : '') + '" data-g="' + f.g + '"><i class="muestra" style="background:' + rgb(Arbol.colorEval(f.d.valor)) + '"></i>' +
+          '<span>' + esc(etiquetaJugada(f.d)) + '</span><b>' + num(f.nodos) + '</b></button>').join('');
+        jugadasEl.innerHTML = '<div class="migas">' + migas.join(' › ') + '</div>' +
+          '<div class="cab"><span>' + (datos.camino.length ? 'Siguiente jugada' : 'Elige una jugada') + '</span><span>posiciones</span></div>' +
+          '<div class="lista">' + (filas || '<div class="vacia">No miró más allá</div>') + '</div>';
+        const activa = jugadasEl.querySelector('.migas button:last-child');
+        if (activa) activa.classList.add('aqui');
+      },
+
       pintar(grabacion, c, tReal) {
         const m = grabacion.meta;
         const total = m.tiempo_real_s;

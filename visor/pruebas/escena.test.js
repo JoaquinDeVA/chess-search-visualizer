@@ -61,3 +61,12 @@ test('recorrido cancela el vuelo y admite p fuera de 0..1', () => {
   assert.strictEqual(e.animando(), false);   // el recorrido cancela el vuelo
   assert.doesNotThrow(() => { e.recorrido(-1, 10); e.recorrido(2, 10); });   // p fuera de 0..1 se recorta
 });
+
+test('hijosOrdenados da las jugadas siguientes por tamaño de subárbol y camino sube hasta la raíz', () => {
+  const e = crearEscena({ appendChild() {} }, grabacion(), { vista: 'curso' });
+  e.mostrarHasta(4);
+  assert.deepStrictEqual(e.hijosOrdenados(-1), [{ g: 1, nodos: 2, enLinea: true }, { g: 3, nodos: 1, enLinea: false }]);
+  assert.deepStrictEqual(e.hijosOrdenados(1), [{ g: 2, nodos: 1, enLinea: true }]);
+  assert.deepStrictEqual(e.camino(2), [0, 1, 2]);
+  assert.deepStrictEqual(e.camino(-1), []);
+});

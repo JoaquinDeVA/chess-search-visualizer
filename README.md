@@ -46,6 +46,16 @@ Arranca en pausa, con Red del curso y la cámara libre (arrastrar para girar, ru
 Cambiar de vista vuelve al principio, en pausa. La línea «Sin descartar nada habría mirado…» solo
 aparece al final.
 
+Con millones de nodos el árbol entero sería una mancha de color, así que se dibuja un **esqueleto**: cada nodo
+lleva un peso (2·log₂ del tamaño de su subárbol, 6 bits en `meta`, calculado en `Arbol.pesos`) y el shader oculta
+los de peso menor que un umbral (`Arbol.umbralPeso`: el menor que deja ≈ 20 000 nodos; la línea elegida nunca se
+oculta). Al acercar la cámara el umbral baja y aparecen las ramas pequeñas; al enfocar una jugada se recalcula
+solo con su subárbol. La cámara solo choca contra el esqueleto, así que se puede llegar a las primeras jugadas.
+
+Al terminar la reproducción, a la derecha aparece la **lista de jugadas** de la rama enfocada: migas desde la
+raíz y las jugadas siguientes ordenadas por posiciones miradas (★ la de la línea elegida). Pulsar una enfoca esa
+rama sin apuntar en 3D; **Retroceso** sube un nivel.
+
 Bajo el tablero, una tarjeta dice qué es el nodo enfocado o el que está bajo el cursor: la jugada, de qué
 tipo es, a cuántas jugadas queda de la posición de partida, su valoración (de 0 a 1, la del bando que
 busca), cuántas jugadas descartó y si está en la línea elegida. La valoración de `datos/v4.js` sale del
@@ -73,6 +83,7 @@ dos comparten reloj, para que se vea cuál acaba antes.
 | Inicio o 0 | reencuadra el árbol |
 | Esc | cierra la ayuda; si está cerrada, vuelve a todo el árbol |
 | ↓ / ↑ | recorre la línea elegida paso a paso |
+| Retroceso | sube una jugada desde el nodo enfocado |
 | C | cámara automática, sí o no |
 | L | muestra u oculta la línea elegida (se enciende sola al final) |
 | H | abre o cierra la ayuda |

@@ -35,7 +35,7 @@ html, body {
 #vista-b { display: none; }
 
 /* tarjetas: panel de cifras, precisión, tablero, barra y ayuda comparten forma */
-.panel, .precision, .tablero, #linea-tiempo, #ayuda {
+.panel, .precision, .tablero, .jugadas, #linea-tiempo, #ayuda {
   background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio);
   box-shadow: var(--sombra); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
@@ -109,6 +109,23 @@ body.comparando .panel .pie { font-size: 14px; margin-top: 8px; }
 body.comparando .panel .juega { font-size: 21px; min-height: 0; }
 body.comparando .tablero { width: 208px; padding: 6px; }
 body.comparando .tablero .casilla { font-size: 20px; }
+/* selector de jugadas fuera del 3D: migas de la rama enfocada y lista de las siguientes jugadas */
+.jugadas { position: absolute; right: 20px; top: 84px; width: 264px; max-height: 34vh; padding: 8px; display: flex; flex-direction: column; font-size: 14px; color: var(--texto-2); }
+.jugadas[hidden] { display: none; }
+.jugadas.der { right: auto; left: 20px; }
+body.comparando .jugadas { width: 208px; max-height: 26vh; font-size: 13px; }
+.jugadas button { font: inherit; color: inherit; background: none; border: 0; padding: 2px 4px; border-radius: 4px; cursor: pointer; }
+.jugadas button:hover, .jugadas button:focus-visible { background: rgba(255,255,255,.12); color: var(--texto); }
+.jugadas .migas { line-height: 1.7; margin-bottom: 6px; }
+.jugadas .migas .aqui { color: var(--texto); font-weight: 700; }
+.jugadas .cab { display: flex; justify-content: space-between; font-size: 12px; padding: 0 4px 4px; opacity: .7; }
+.jugadas .lista { overflow-y: auto; }
+.jugadas .jug { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 4px; }
+.jugadas .jug span { flex: 1; }
+.jugadas .jug b { font-weight: 400; font-variant-numeric: tabular-nums; opacity: .8; }
+.jugadas .jug.linea span::after { content: " ★"; color: #F28C38; }
+.jugadas .muestra { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.jugadas .vacia { padding: 4px; opacity: .7; }
 /* en la vista comparada, la segunda grabación va en la esquina exterior derecha */
 .izq.der { left: auto; right: 20px; }
 .tablero.der { right: auto; left: 20px; }
