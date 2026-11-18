@@ -4,7 +4,7 @@
 // después { vecino } con el radio por vecino de todos los nodos (la primera no lo trae).
 'use strict';
 self.window = self;   // los scripts clásicos del visor cuelgan de window
-importScripts('datos.js', 'arbol.js', 'paleta.js', 'empaquetado.js');
+importScripts('datos.js', 'layout.js', 'reloj.js', 'descripcion.js', 'arbol.js', 'paleta.js', 'empaquetado.js');
 
 self.onmessage = async e => {
   try {
