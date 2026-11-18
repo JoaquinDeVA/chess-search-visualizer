@@ -11,11 +11,28 @@
 
   const pedidas = {};
 
+  const domListo = new Promise(r => {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', r); else r();
+  });
+
+  // Respaldo sin Worker (p. ej. abriendo el visor por file://, donde Chrome no deja crearlos): la descarga
+  // por <script> y el resto de la preparación quedan en el hilo principal (escena.js las hace si falta `prep`).
+  function enPrincipal(nombre) {
+    const descarga = new Promise((ok, mal) => {
+      const s = document.createElement('script');
+      s.src = '../datos/' + nombre + '.js';
+      s.async = true;
+      s.onload = ok;
+      s.onerror = () => mal(Object.assign(new Error('No encuentro la grabación ' + nombre), { falta: true }));
+      document.head.appendChild(s);
+    });
+    return Promise.all([descarga, domListo]).then(() => window.Arbol.abrir(window.GRABACIONES[nombre]));
+  }
+
   // Pide al Worker (preparador.js) la grabación ya descomprimida y dispuesta; deja el resultado en
   // GRABACIONES[nombre] y su empaquetado por nodo en GRABACIONES[nombre].prep.
-  function cargar(nombre) {
-    if (pedidas[nombre]) return pedidas[nombre];
-    return (pedidas[nombre] = new Promise((ok, mal) => {
+  function conWorker(nombre) {
+    return new Promise((ok, mal) => {
       const w = new Worker('preparador.js');
       w.onmessage = e => {
         w.terminate();
@@ -27,7 +44,16 @@
       };
       w.onerror = e => { w.terminate(); mal(new Error(e.message || 'Falló el Worker')); };
       w.postMessage({ nombre });
-    }));
+    });
+  }
+
+  function cargar(nombre) {
+    if (!pedidas[nombre]) {
+      let w;
+      try { w = conWorker(nombre); } catch (e) { w = Promise.reject(e); }
+      pedidas[nombre] = w.catch(err => err.falta ? Promise.reject(err) : enPrincipal(nombre));
+    }
+    return pedidas[nombre];
   }
 
   // grabaciones que pide la URL: la vista elegida, o las dos últimas en «comparar»
