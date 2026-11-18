@@ -4,6 +4,7 @@
 
   const ALTO = 8;     // longitud de la rama por ply normal
   const ALTO_Q = 4;   // longitud de la rama por ply de quiescencia
+  const ENCOGE_PLY = 0.96;   // cada ply multiplica por esto la longitud de la rama (1: todas iguales); único mando de la profundidad
   const OMEGA0 = 2.6;      // semiapertura (rad) del cono de la raíz
   const OMEGA_MIN = 0.6;   // semiapertura mínima de un cono: reserva sitio a los hijos de una rama fina
   const AUREO = Math.PI * (3 - Math.sqrt(5));   // ángulo áureo: reparte los hijos sin alinearlos
@@ -46,7 +47,7 @@
         acum += parte;
         const ct = Math.cos(theta), st = Math.sin(theta), a = st * Math.cos(phi), b = st * Math.sin(phi);
         const dx = ax * ct + ux * a + vx * b, dy = ay * ct + uy * a + vy * b, dz = az * ct + uz * a + vz * b;
-        const L = c.tipo[j] === 1 ? ALTO_Q : ALTO;
+        const L = (c.tipo[j] === 1 ? ALTO_Q : ALTO) * Math.pow(ENCOGE_PLY, c.ply[j] - 1);
         p[3 * jj] = p[3 * i] + L * dx; p[3 * jj + 1] = p[3 * i + 1] + L * dy; p[3 * jj + 2] = p[3 * i + 2] + L * dz;
         eje[3 * jj] = dx; eje[3 * jj + 1] = dy; eje[3 * jj + 2] = dz;
         omega[jj] = Math.max(OMEGA_MIN, n === 1 ? omega[i] : omega[i] * Math.sqrt(parte));
@@ -126,7 +127,7 @@
     return 0;
   }
 
-  const Layout = { ALTO, ALTO_Q, disponer, radiosVecino, disponerTodo, TOPE_VECINO, pesos, umbralPeso };
+  const Layout = { ALTO, ALTO_Q, ENCOGE_PLY, disponer, radiosVecino, disponerTodo, TOPE_VECINO, pesos, umbralPeso };
   if (typeof module !== 'undefined' && module.exports) module.exports = Layout;
   else window.Layout = Layout;
 })();

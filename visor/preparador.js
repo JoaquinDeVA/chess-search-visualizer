@@ -15,10 +15,11 @@ self.onmessage = async e => {
     const { pos, vecino, completar } = Arbol.disponerTodo(arbol, grab.meta.iteraciones, n, true);
     const meta = new Uint32Array(n), color = new Uint32Array(n), poda = new Float32Array(n), futiles = new Float32Array(n);
     const peso = Arbol.pesos(c.padre, n);
+    const ctxColor = Paleta.contexto(c, n);
     let plyMaximo = 0;
     for (let g = 0; g < n; g++) {
       meta[g] = Empaquetado.empaquetar(c.ply[g], c.tipo[g], arbol.esLinea[g], peso[g], vecino[g]);
-      color[g] = Paleta.colorNodo(c, g);
+      color[g] = Paleta.colorNodo(c, g, ctxColor);
       poda[g] = arbol.podas(g);
       futiles[g] = arbol.futiles(g);
       if (c.ply[g] > plyMaximo) plyMaximo = c.ply[g];

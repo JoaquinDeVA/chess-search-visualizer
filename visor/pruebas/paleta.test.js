@@ -14,3 +14,40 @@ test('colorEval', () => {
 test('colorEval: NaN como sin evaluación', () => {
   assert.deepStrictEqual(P.colorEval(NaN), P.colorEval(null));
 });
+
+const arrays = (tipo, ev, ply) => ({ tipo: Uint8Array.from(tipo), eval: Float32Array.from(ev), ply: Uint8Array.from(ply) });
+
+test('contexto: el semiancho sale de los percentiles de los nodos valorados y tiene mínimo', () => {
+  const ev = Array.from({ length: 100 }, (_, i) => 0.5 + (i - 50) / 500);   // 0,4..0,598
+  const c = arrays(ev.map(() => 0), ev, ev.map(() => 1));
+  const ctx = P.contexto(c, 100);
+  assert.ok(Math.abs(ctx.semiancho - 0.09) < 0.011, ctx.semiancho);
+  const plano = arrays([0, 0], [0.5, 0.5], [1, 1]);
+  assert.strictEqual(P.contexto(plano, 2).semiancho, 0.05);
+});
+
+test('colorNodo con contexto: estira la evaluación y atenúa con la profundidad', () => {
+  const c = arrays([0, 0, 0, 3], [0.55, 0.55, 0.55, 0], [1, 5, 5, 5]);
+  const ctx = { semiancho: 0.05, plyMaximo: 5 };
+  const sin = P.colorNodo(c, 0), con = P.colorNodo(c, 0, ctx);
+  assert.notStrictEqual(sin, con);   // 0,55 con ±0,05 llega al azul pleno
+  assert.strictEqual(con & 255, Math.round(0x4D * (1 - 0.55 * 1 / 5)));
+  const hondo = P.colorNodo(c, 1, ctx);
+  assert.ok((hondo & 255) < (con & 255));   // más profundo, más oscuro
+  assert.ok((P.colorNodo(c, 3, ctx) & 255) < 0xD8);   // los terminales también se atenúan
+});
+
+test('colorNodo sin contexto conserva los colores de tipo y de evaluación', () => {
+  const c = arrays([3, 4], [0, 0], [1, 1]);
+  assert.strictEqual(P.colorNodo(c, 0), P.hex(0xD8D2BF));
+  assert.strictEqual(P.colorNodo(c, 1), P.hex(0xF5D547));
+});
+
+test('COLORES coincide con las variables de estilo.css', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../estilo.css'), 'utf8');
+  for (const [k, v] of Object.entries(P.COLORES)) {
+    const m = css.match(new RegExp('--' + k + ':\\s*#([0-9A-Fa-f]{6})'));
+    assert.ok(m, 'falta --' + k + ' en estilo.css');
+    assert.strictEqual(parseInt(m[1], 16), v, '--' + k);
+  }
+});

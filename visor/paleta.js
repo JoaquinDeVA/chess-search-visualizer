@@ -23,14 +23,41 @@
     return a.map((x, i) => x + (b[i] - x) * f);
   }
 
-  // Color de la columna tipo: 1 quiescencia, 2 tabla, 3 terminal, 4 nula, 5 y 7 cortas, 6 RFP; si no, la evaluación.
-  function colorNodo(c, g) {
-    const tipo = c.tipo[g];
-    return tipo === 3 ? hex(BLANCO) : tipo === 4 ? hex(NULA) : c.final && c.final[g] ? hex(FINAL) : tipo === 1 ? hex(QUIESCENCIA)
-      : tipo === 2 ? hex(TABLA) : tipo === 6 ? hex(RFP) : tipo === 5 || tipo === 7 ? hex(CORTA) : empaquetar(colorEval(c.eval[g]));
+  // Contexto de color de una grabación: la evaluación se estira al rango que ocupa (percentiles 5–95 de los nodos
+  // valorados, sin quiescencia, que ya tienen su color) y la luminosidad baja con la profundidad. Sin él, colorNodo
+  // usa la escala absoluta 0..1 y no atenúa.
+  const LUZ_MINIMA = 0.45;   // luminosidad de los nodos más profundos (los de la raíz llevan 1)
+  const SEMIANCHO_MINIMO = 0.05;   // una grabación casi plana no se estira más allá de ±0,05 alrededor de 0,5
+  function contexto(c, n) {
+    const v = [];
+    let plyMaximo = 1;
+    for (let g = 0; g < n; g++) {
+      if (c.ply[g] > plyMaximo) plyMaximo = c.ply[g];
+      if (c.tipo[g] === 0 && c.eval[g] === c.eval[g]) v.push(c.eval[g]);
+    }
+    v.sort((a, b) => a - b);
+    const q = f => v.length ? v[Math.min(v.length - 1, Math.floor(f * v.length))] : 0.5;
+    const semiancho = Math.max(SEMIANCHO_MINIMO, Math.abs(q(0.05) - 0.5), Math.abs(q(0.95) - 0.5));
+    return { semiancho, plyMaximo };
   }
 
-  const Paleta = { colorNodo, colorEval, empaquetar, hex };
+  // Color de la columna tipo: 1 quiescencia, 2 tabla, 3 terminal, 4 nula, 5 y 7 cortas, 6 RFP; si no, la evaluación.
+  function colorNodo(c, g, ctx) {
+    const tipo = c.tipo[g];
+    const base = tipo === 3 ? hex(BLANCO) : tipo === 4 ? hex(NULA) : c.final && c.final[g] ? hex(FINAL) : tipo === 1 ? hex(QUIESCENCIA)
+      : tipo === 2 ? hex(TABLA) : tipo === 6 ? hex(RFP) : tipo === 5 || tipo === 7 ? hex(CORTA) : null;
+    if (!ctx) return base === null ? empaquetar(colorEval(c.eval[g])) : base;
+    const rgbBase = base === null ? colorEval(0.5 + (c.eval[g] - 0.5) / (2 * ctx.semiancho)) : desempaquetar(base);
+    const luz = 1 - (1 - LUZ_MINIMA) * Math.min(1, c.ply[g] / ctx.plyMaximo);
+    return empaquetar(rgbBase.map(x => x * luz));
+  }
+  const desempaquetar = u => [u & 255, u >> 8 & 255, u >> 16 & 255].map(x => x / 255);
+
+  // Colores en hex de cada tipo y de los extremos de la evaluación: estilo.css los repite como variables (lo vigila una prueba).
+  const COLORES = { quies: QUIESCENCIA, tabla: TABLA, final: FINAL, nula: NULA, rfp: RFP, corta: CORTA, fin: BLANCO,
+                    'eval-negras': 0xF28C38, 'eval-medio': 0xB8BDC9, 'eval-blancas': 0x4D97FF, abierta: 0x6A7690 };
+
+  const Paleta = { colorNodo, colorEval, contexto, empaquetar, hex, COLORES };
   if (typeof module !== 'undefined' && module.exports) module.exports = Paleta;
   else window.Paleta = Paleta;
 })();

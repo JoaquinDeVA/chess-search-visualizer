@@ -42,14 +42,14 @@ test('preparar calcula hijos y podas', () => {
   assert.deepStrictEqual(Array.from(a.esLinea), [0, 0, 1, 1, 0, 0, 0]);
 });
 
-test('disponer coloca la raíz en el origen y cada rama mide ALTO (ALTO_Q en quiescencia)', () => {
+test('disponer coloca la raíz en el origen y cada rama mide ALTO (ALTO_Q en quiescencia) por ENCOGE_PLY^(ply-1)', () => {
   const a = A.preparar(sintetica());
   const p = A.disponer(a, 2, 6), n = a.grabacion.nodos;
   assert.deepStrictEqual(Array.from(p.slice(0, 3)), [0, 0, 0]);
   for (let g = 3; g <= 6; g++) {
     const i = g - 2, q = n.padre[g] - 2;
     const largo = Math.hypot(p[3 * i] - p[3 * q], p[3 * i + 1] - p[3 * q + 1], p[3 * i + 2] - p[3 * q + 2]);
-    assert.ok(Math.abs(largo - (n.tipo[g] === 1 ? A.ALTO_Q : A.ALTO)) < 1e-4, `rama del nodo ${g}: ${largo}`);
+    assert.ok(Math.abs(largo - (n.tipo[g] === 1 ? A.ALTO_Q : A.ALTO) * Math.pow(A.ENCOGE_PLY, n.ply[g] - 1)) < 1e-4, `rama del nodo ${g}: ${largo}`);
   }
 });
 
