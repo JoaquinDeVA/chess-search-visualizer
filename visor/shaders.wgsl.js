@@ -47,6 +47,22 @@ fn jerarquia(ply: u32, w: f32, suelo: f32) -> f32 {
   return mix(1.0, suelo, smoothstep(2.0, 9.0, f32(ply)) * lejos);
 }
 
+// Muestreo estable de lo casi invisible: un elemento cuya opacidad final «a» es menor que MUESTREO se dibuja solo con
+// probabilidad a / MUESTREO (nunca menos de MIN_MUESTRA; se decide sin el fundido, para que no parpadee) y con la opacidad compensada: la misma tinta con menos
+// fragmentos. Depende solo del índice, así que no parpadea. Devuelve la opacidad que se usa; 0 = no dibujar.
+const MUESTREO = 0.3;
+const MIN_MUESTRA = 0.2;
+fn azar(i: u32) -> f32 {
+  let h = i * 747796405u + 2891336453u;
+  let w = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+  return f32(((w >> 22u) ^ w) & 0xFFFFFFu) / 16777216.0;
+}
+fn muestrear(i: u32, a: f32) -> f32 {
+  if (a >= MUESTREO) { return a; }
+  let k = max(a / MUESTREO, MIN_MUESTRA);
+  return select(0.0, a / k, azar(i) < k);
+}
+
 fn atenuar(c: vec3f, i: u32) -> vec3f { return select(c, mix(c, FONDO, APAGADO), apagado(i)); }
 
 // Un segmento entre dos puntos en clip se descarta si uno queda más allá del corte, si los dos quedan
@@ -119,7 +135,10 @@ fn distancia(uv: vec2f, tipo: u32) -> f32 {
   o.p = clip;
   o.uv = q[v] * marco;
   o.s = s;
-  o.c = vec4f(atenuar(unpack4x8unorm(color[i]).rgb, i), u.fundido * tenue * select(jerarquia(datosNodo[i] & 255u, clip.w, 0.4), 1.0, esLinea(i)));
+  var a = tenue * select(jerarquia(datosNodo[i] & 255u, clip.w, 0.4), 1.0, esLinea(i));
+  if (!esLinea(i) && !(u.foco0 >= 0.0 && !apagado(i))) { a = muestrear(i, a); }   // la línea y el foco no se muestrean
+  if (a <= 0.0) { o.p = FUERA; return o; }
+  o.c = vec4f(atenuar(unpack4x8unorm(color[i]).rgb, i), a * u.fundido);
   return o;
 }
 
@@ -146,7 +165,10 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f, @locati
   if (fuera2(ca, cb)) { o.p = FUERA; return o; }
   o.p = select(cb, ca, v == 0u);
   // jerarquía de lejos: las aristas cercanas a la raíz mandan y las profundas (millones) quedan de fondo
-  o.c = vec4f(atenuar(vec3f(0.5, 0.54, 0.62), i), 0.93 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11) * u.fundido);
+  var a = 0.93 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11);
+  if (!esLinea(i) && !(u.foco0 >= 0.0 && !apagado(i))) { a = muestrear(i, a); }
+  if (a <= 0.0) { o.p = FUERA; return o; }
+  o.c = vec4f(atenuar(vec3f(0.5, 0.54, 0.62), i), a * u.fundido);
   return o;
 }
 

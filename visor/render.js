@@ -123,17 +123,16 @@
       const pase = enc.beginRenderPass({ colorAttachments: [{ view: ctx.getCurrentTexture().createView(), clearValue: FONDO, loadOp: 'clear', storeOp: 'store' }] });
       pase.setBindGroup(0, grupo);
       if (n > 0) {
-        pase.setPipeline(pAristas); pase.draw(2, n, 0, e.primero);
+        const capas = e.capas === undefined ? 31 : e.capas;   // bits: 1 aristas, 2 podas, 4 triángulos de poda, 8 nodos, 16 línea (para medir)
+        if (capas & 1) { pase.setPipeline(pAristas); pase.draw(2, n, 0, e.primero); }
         const hasta = e.primero + n;
         const [n0, nc] = instancias(tramos.norm, e.primero, hasta), [f0, fc] = instancias(tramos.fut, e.primero, hasta);
         const [l0, lc] = instancias(tramos.linea, e.primero, hasta);
-        pase.setPipeline(pPodas); pase.draw(2, nc, 0, n0);
-        pase.setPipeline(pPodasFut); pase.draw(2, fc, 0, f0);
-        pase.setPipeline(pTriPoda); pase.draw(3, nc, 0, n0);
-        pase.setPipeline(pTriFut); pase.draw(3, fc, 0, f0);
-        pase.setPipeline(pNodos); pase.draw(4, n, 0, e.primero);
+        if (capas & 2) { pase.setPipeline(pPodas); pase.draw(2, nc, 0, n0); pase.setPipeline(pPodasFut); pase.draw(2, fc, 0, f0); }
+        if (capas & 4) { pase.setPipeline(pTriPoda); pase.draw(3, nc, 0, n0); pase.setPipeline(pTriFut); pase.draw(3, fc, 0, f0); }
+        if (capas & 8) { pase.setPipeline(pNodos); pase.draw(4, n, 0, e.primero); }
         // la línea elegida va la última: encima de los nodos, que de lejos la taparían
-        if (e.linea !== false) { pase.setPipeline(pHalo); pase.draw(6, lc, 0, l0); pase.setPipeline(pLinea); pase.draw(6, lc, 0, l0); }
+        if (e.linea !== false && capas & 16) { pase.setPipeline(pHalo); pase.draw(6, lc, 0, l0); pase.setPipeline(pLinea); pase.draw(6, lc, 0, l0); }
       }
       pase.end();
       gpu.queue.submit([enc.finish()]);

@@ -300,7 +300,7 @@
     pedir();
     // para medir desde la consola: await window.visor.medirGpu(30) → ms de GPU por fotograma de la primera vista
     // (medirGpu(30, true): sin cambiar de iteración, peor caso)
-    window.visor = { medirGpu: (k, fija) => activas[0].escena.medirGpu(k, fija).then(ms => { pedir(); return ms; }) };
+    window.visor = { medirGpu: (k, fija, capas) => activas[0].escena.medirGpu(k, fija, capas).then(ms => { pedir(); return ms; }) };
 
     // Mide los intervalos entre fotogramas (ms) con la ventana delante (detrás, requestAnimationFrame va a ~3/s).
     // Por cada zoom, relativo a la distancia de encuadre, dibuja n fotogramas forzando un redibujado cada uno
