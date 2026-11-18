@@ -63,6 +63,12 @@ fn muestrear(i: u32, a: f32) -> f32 {
   return select(0.0, a / k, azar(i) < k);
 }
 
+// Un nodo o arista pegado a la cámara (profundidad w en unidades del mundo) se desvanece: de cerca solo estorba.
+// Opaco a partir de CERCA1, invisible por debajo de CERCA0 (el zoom se frena a 0,3 del nodo más próximo).
+const CERCA0 = 0.3;
+const CERCA1 = 0.9;
+fn cercania(w: f32) -> f32 { return smoothstep(CERCA0, CERCA1, w); }
+
 fn atenuar(c: vec3f, i: u32) -> vec3f { return select(c, mix(c, FONDO, APAGADO), apagado(i)); }
 
 // Un segmento entre dos puntos en clip se descarta si uno queda más allá del corte, si los dos quedan
@@ -139,7 +145,7 @@ fn distancia(uv: vec2f, tipo: u32) -> f32 {
   o.p = clip;
   o.uv = q[v] * marco;
   o.s = s;
-  var a = tenue * select(jerarquia(datosNodo[i] & 255u, clip.w, 0.4), 1.0, esLinea(i));
+  var a = tenue * select(jerarquia(datosNodo[i] & 255u, clip.w, 0.4), 1.0, esLinea(i)) * cercania(clip.w);
   if (!esLinea(i) && !(u.foco0 >= 0.0 && !apagado(i))) { a = muestrear(i, a); }   // la línea y el foco no se muestrean
   if (a <= 0.0) { o.p = FUERA; return o; }
   o.c = vec4f(atenuar(unpack4x8unorm(color[i]).rgb, i), a * u.fundido);
@@ -168,8 +174,9 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f, @locati
   let cb = u.vp * vec4f(punto(i), 1.0);
   if (fuera2(ca, cb)) { o.p = FUERA; return o; }
   o.p = select(cb, ca, v == 0u);
+  let wv = select(cb.w, ca.w, v == 0u);
   // jerarquía de lejos: las aristas cercanas a la raíz mandan y las profundas (millones) quedan de fondo
-  var a = 0.93 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11);
+  var a = 0.93 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11) * cercania(wv);
   if (!esLinea(i) && !(u.foco0 >= 0.0 && !apagado(i))) { a = muestrear(i, a); }
   if (a <= 0.0) { o.p = FUERA; return o; }
   o.c = vec4f(atenuar(vec3f(0.5, 0.54, 0.62), i), a * u.fundido);

@@ -215,9 +215,9 @@
         const rama = info.finLinea || info.centro;
         const ks = [
           { t: 0, o: info.raiz, dir: DIR0, dist: 15 },
-          { t: 0.3, o: info.centro, dir: DIR1, dist: 2.2 * radio },
-          { t: 0.7, o: rama, dir: DIR2, dist: Math.min(14, Math.max(7, 0.5 * radio)) },
-          { t: 1, o: info.centro, dir: DIR3, dist: 2 * radio },
+          { t: 0.3, o: info.centro, dir: DIR1, dist: 1.5 * radio },
+          { t: 0.7, o: rama, dir: DIR2, dist: Math.min(70, Math.max(25, 0.4 * radio)) },
+          { t: 1, o: info.centro, dir: DIR3, dist: 1.5 * radio },
         ];
         let i = 0;
         while (i < ks.length - 2 && p > ks[i + 1].t) i++;
