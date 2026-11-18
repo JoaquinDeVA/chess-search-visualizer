@@ -1,57 +1,8 @@
-// Panel de cifras y tablero 2D. Script clásico: window.crearPanel.
+// Panel de cifras, tablero 2D y lista de jugadas de una grabación. Script clásico: window.crearPanel.
 (function () {
   'use strict';
 
-  const PIEZAS = {
-    // las blancas usan también el glifo relleno (♚…), pintado de blanco: se leen mejor sobre el tablero
-    K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟',
-    k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟',
-  };
-  const fmt = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
-  const num = n => fmt.format(n);
-  const dec = (x, d) => x.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
-  // Cifras enormes en palabras, que se leen de un vistazo: 196.697.745.533.025 -> «197 billones de».
-  // Si es estimada lleva delante «unos» (billones) o «unas» (posiciones).
-  const grande = (n, aprox) => n >= 1e12 ? (aprox ? 'unos ' : '') + num(Math.round(n / 1e12)) + ' billones de'
-    : n >= 1e9 ? (aprox ? 'unos ' : '') + num(Math.round(n / 1e9)) + ' mil millones de'
-    : (aprox ? 'unas ' : '') + num(n);
-
-  // Jugada en notación española (C caballo, A alfil, T torre, D dama, R rey): Nxb5 -> Cxb5.
-  // En SAN solo las piezas van en mayúscula; las columnas van en minúscula y O-O no cambia.
-  const LETRA_ES = { N: 'C', B: 'A', R: 'T', Q: 'D', K: 'R' };
-  const sanEs = san => san.replace(/[NBRQK]/g, l => LETRA_ES[l]);
-
-  // Casilla "e4" -> índice 0..63 con a8 = 0
-  const casilla = s => (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97);
-
-  const CLASES = {
-    raiz: 'Posición de partida', terminal: 'Fin de partida', nula: 'Prueba de pasar el turno',
-    final: 'Final de hasta 5 piezas (tabla de finales)', quiescencia: 'Captura revisada a fondo', tabla: 'Ya vista por otro camino',
-    rfp: 'Valorada de un vistazo', corta: 'Mirada menos a fondo', evaluada: 'Posición valorada',
-    abierta: 'Se abre para mirar más allá',
-  };
-  const esc = t => String(t).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
-
-  // Líneas de la tarjeta de un nodo (salida de Arbol.describir), en HTML. `enLinea`: es de la línea elegida.
-  function textoNodo(d, enLinea) {
-    const jugada = d.clase === 'raiz' ? '' : d.uci ? (d.pieza ? d.pieza + ' ' : '') + d.uci.slice(0, 2) + ' → ' + d.uci.slice(2, 4) : 'Pasa el turno';
-    const l = [];
-    if (jugada) l.push('<b>' + esc(jugada) + '</b>');
-    l.push(CLASES[d.clase]);
-    if (d.ply > 0) l.push('A ' + d.ply + (d.ply === 1 ? ' jugada' : ' jugadas') + ' de la posición de partida');
-    if (d.valor !== null) l.push('Valoración: <b>' + dec(d.valor, 2) + '</b> (de 0 a 1)');
-    if (d.descartadas > 0) {
-      l.push('Descartó ' + d.descartadas + ' de ' + d.legales + ' jugadas' + (d.futiles > 0 ? ' (' + d.futiles + ' por futility)' : ''));
-    }
-    if (enLinea) l.push('En la línea elegida');
-    return l.map(x => '<div>' + x + '</div>').join('');
-  }
-
-  // Nombre corto de una jugada (salida de Arbol.describir): «Caballo c3 → b5».
-  function etiquetaJugada(d) {
-    return d.clase === 'raiz' ? 'Raíz' : d.uci ? (d.pieza ? d.pieza + ' ' : '') + d.uci.slice(0, 2) + ' → ' + d.uci.slice(2, 4) : 'Pasa el turno';
-  }
-  const rgb = c => 'rgb(' + c.map(x => Math.round(255 * x)).join(',') + ')';
+  const { num, dec, grande, sanEs, esc, htmlJugadas } = window.Formato;
 
   // nombre: la grabación que muestra el panel; sus técnicas (catalogo.js) deciden las filas
   function crearPanel(raiz, tableroEl, jugadasEl, nombre) {
@@ -75,16 +26,7 @@
     const barra = raiz.querySelector('.reloj div');
     const pie = raiz.querySelector('.pie');
     const juega = raiz.querySelector('.juega');
-    tableroEl.innerHTML = '<div class="rejilla"></div><div class="nodo" hidden></div>';
-    const rejilla = tableroEl.firstChild, nodoEl = tableroEl.lastChild;
-    const celdas = [];
-    for (let i = 0; i < 64; i++) {
-      const d = document.createElement('div');
-      d.className = 'casilla ' + (((i >> 3) + (i & 7)) % 2 === 0 ? 'clara' : 'oscura');
-      rejilla.appendChild(d);
-      celdas.push(d);
-    }
-    let fenPintado = null, jugadaPintada = null;
+    const tablero = Tablero.crear(tableroEl);
     let elegir = null;
     if (jugadasEl) {
       jugadasEl.hidden = true;
@@ -105,14 +47,7 @@
         elegir = alElegir;
         jugadasEl.hidden = !datos;
         if (!datos) { jugadasEl.innerHTML = ''; return; }
-        const migas = ['<button data-g="-1">Raíz</button>']
-          .concat(datos.camino.slice(1).map(m => '<button data-g="' + m.g + '">' + esc(etiquetaJugada(m.d)) + '</button>'));
-        const filas = datos.filas.map(f =>
-          '<button class="jug' + (f.enLinea ? ' linea' : '') + '" data-g="' + f.g + '"><i class="muestra" style="background:' + rgb(Paleta.colorEval(f.d.valor)) + '"></i>' +
-          '<span>' + esc(etiquetaJugada(f.d)) + '</span><b>' + num(f.nodos) + '</b></button>').join('');
-        jugadasEl.innerHTML = '<div class="migas">' + migas.join(' › ') + '</div>' +
-          '<div class="cab"><span>' + (datos.camino.length ? 'Siguiente jugada' : 'Elige una jugada') + '</span><span>posiciones</span></div>' +
-          '<div class="lista">' + (filas || '<div class="vacia">No miró más allá</div>') + '</div>';
+        jugadasEl.innerHTML = htmlJugadas(datos);
         const activa = jugadasEl.querySelector('.migas button:last-child');
         if (activa) activa.classList.add('aqui');
       },
@@ -146,31 +81,10 @@
       },
 
       // Tarjeta bajo el tablero con lo que es un nodo (Arbol.describir); null la oculta.
-      nodo(descripcion, enLinea) {
-        nodoEl.hidden = !descripcion;
-        const html = descripcion ? textoNodo(descripcion, enLinea) : '';
-        if (nodoEl.innerHTML !== html) nodoEl.innerHTML = html;
-      },
+      nodo: tablero.nodo,
 
       // Dibuja el tablero de un FEN y marca origen y destino de la jugada (UCI), si la hay.
-      tablero(fen, jugadaUci) {
-        if (fen === fenPintado && jugadaUci === jugadaPintada) return;
-        fenPintado = fen; jugadaPintada = jugadaUci;
-        const cuerpo = fen.split(' ')[0];
-        let i = 0;
-        for (const ch of cuerpo) {
-          if (ch === '/') continue;
-          if (ch >= '1' && ch <= '8') {
-            for (let k = 0; k < Number(ch); k++, i++) { celdas[i].textContent = ''; celdas[i].classList.remove('pieza-b'); }
-          } else {
-            celdas[i].textContent = PIEZAS[ch] + '\uFE0E';   // selector de texto: nunca emoji en color
-            celdas[i].classList.toggle('pieza-b', ch === ch.toUpperCase());
-            i++;
-          }
-        }
-        const marcadas = jugadaUci ? [casilla(jugadaUci.slice(0, 2)), casilla(jugadaUci.slice(2, 4))] : [];
-        celdas.forEach((d, k) => d.classList.toggle('marca', marcadas.includes(k)));
-      },
+      tablero: tablero.pintar,
     };
   }
 
