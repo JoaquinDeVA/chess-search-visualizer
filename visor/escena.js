@@ -55,6 +55,7 @@
     lienzo.setAttribute('aria-label', 'Árbol de búsqueda en 3D: arrastra para girar, rueda para acercar');
     contenedor.appendChild(lienzo);
     const camara = Camara.crear();
+    camara.obstaculos = pos.subarray(3 * ultima.primero, 3 * (ultima.ultimo + 1));   // el zoom no atraviesa los nodos
     const estado = Estado.crear({ vista: (opciones && opciones.vista) || 'curso', iteraciones: ultima.profundidad });
 
     let render = null;

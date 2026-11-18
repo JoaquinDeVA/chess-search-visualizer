@@ -95,3 +95,33 @@ test('acercarA al centro no mueve el objetivo y en el tope tampoco', () => {
   c.acercarA(0.5, 0.9, 0.1);
   assert.deepEqual(c.objetivo, t);
 });
+
+test('acercarA se frena a `margen` de un nodo en la línea de mira y no lo atraviesa', () => {
+  const c = Camara.crear();
+  c.yaw = 0; c.pitch = 0; c.objetivo = [0, 0, 0]; c.dist = 50; c.dist0 = 50;
+  c.obstaculos = new Float32Array([0, 0, 20]);   // entre la cámara (z = 50) y el objetivo
+  for (let i = 0; i < 200; i++) c.acercarA(0.9, 0.5, 0.5);
+  const p = c.posicion();
+  assert.ok(Math.hypot(p[0], p[1], p[2] - 20) >= c.margen - 1e-9, 'dentro del margen');
+  assert.ok(p[2] > 20, 'cruzó el nodo');
+  assert.ok(p[2] - 20 < c.margen + 1e-6, 'se frenó antes de tocarlo');
+});
+
+test('acercarA con un paso enorme tampoco salta un nodo, y sin obstáculos llega al tope', () => {
+  const c = Camara.crear();
+  c.yaw = 0; c.pitch = 0; c.objetivo = [0, 0, 0]; c.dist = 50; c.dist0 = 50;
+  c.obstaculos = new Float32Array([0.1, 0, 20]);
+  c.acercarA(0.01, 0.5, 0.5);
+  assert.ok(c.posicion()[2] > 20);
+  const d = Camara.crear();
+  d.dist = 50; d.dist0 = 50; d.acercarA(0.001, 0.5, 0.5);
+  assert.equal(d.dist, 0.5);
+});
+
+test('un nodo dentro del margen no impide alejarse', () => {
+  const c = Camara.crear();
+  c.yaw = 0; c.pitch = 0; c.objetivo = [0, 0, 0]; c.dist = 5; c.dist0 = 50;
+  c.obstaculos = new Float32Array([0, 0, 5.1]);
+  c.acercar(2);
+  assert.equal(c.dist, 10);
+});

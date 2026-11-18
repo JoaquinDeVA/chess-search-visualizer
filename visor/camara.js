@@ -16,7 +16,8 @@
   }
 
   function crear({ fov = 45, aspecto = 1, cerca = 0.1, lejos = 4000 } = {}) {
-    const cam = { fov, aspecto, cerca, lejos, objetivo: [0, 0, 0], yaw: 0.5, pitch: 0.4, dist: 50, radio: 0, dist0: 50 };
+    const cam = { fov, aspecto, cerca, lejos, objetivo: [0, 0, 0], yaw: 0.5, pitch: 0.4, dist: 50, radio: 0, dist0: 50,
+      obstaculos: null, margen: 0.3 };   // obstaculos: x,y,z seguidos de los nodos que el zoom no atraviesa
 
     cam.posicion = () => {
       const cp = Math.cos(cam.pitch);
@@ -73,7 +74,7 @@
     // Como acercar, pero el punto del plano del objetivo que está bajo (nx, ny) (0..1, y hacia abajo) se
     // queda bajo el cursor: el objetivo se mueve la diferencia de lo que ese punto se separa del centro.
     cam.acercarA = (factor, nx, ny) => {
-      const antes = cam.dist;
+      const antes = cam.dist, o0 = cam.objetivo.slice(), p0 = cam.posicion();
       cam.acercar(factor);
       const k = antes - cam.dist;   // el ancho y el alto visibles son proporcionales a la distancia
       if (k === 0) return;
@@ -81,7 +82,38 @@
       const alto = 2 * Math.tan(cam.fov * Math.PI / 360), ancho = alto * cam.aspecto;
       const ex = (2 * nx - 1) * ancho / 2 * k, ey = (1 - 2 * ny) * alto / 2 * k;
       for (let i = 0; i < 3; i++) cam.objetivo[i] += ex * d[i] + ey * u[i];
+      // al acercarse, la cámara se frena al tocar un nodo: la posición es lineal en (objetivo, dist), así que
+      // basta repartir el paso con la fracción t del trayecto que queda libre
+      if (k > 0 && cam.obstaculos) {
+        const t = tramoLibre(p0, cam.posicion());
+        if (t < 1) {
+          cam.dist = antes + (cam.dist - antes) * t;
+          for (let i = 0; i < 3; i++) cam.objetivo[i] = o0[i] + (cam.objetivo[i] - o0[i]) * t;
+        }
+      }
     };
+    // Fracción (0..1) del trayecto a→b que se recorre sin acercar la cámara a menos de `margen` de un nodo.
+    // Un nodo que ya estaba dentro del margen solo bloquea si el trayecto sigue acercándose a él.
+    function tramoLibre(a, b) {
+      const P = cam.obstaculos, m2 = cam.margen * cam.margen;
+      const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+      if (l2 === 0) return 1;
+      const l = Math.sqrt(l2);
+      let mejor = 1;
+      for (let i = 0; i < P.length; i += 3) {
+        const wx = P[i] - a[0], wy = P[i + 1] - a[1], wz = P[i + 2] - a[2];
+        const s = (wx * v[0] + wy * v[1] + wz * v[2]) / l2;   // proyección del nodo sobre el trayecto
+        if (s <= 0 && wx * wx + wy * wy + wz * wz >= m2) continue;   // detrás del punto de partida
+        const sc = s < 0 ? 0 : s > 1 ? 1 : s;
+        const dx = wx - sc * v[0], dy = wy - sc * v[1], dz = wz - sc * v[2];
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 >= m2) continue;
+        const dentro = wx * wx + wy * wy + wz * wz < m2;
+        const t = dentro ? (s > 0 ? 0 : 1) : Math.max(0, s - Math.sqrt(m2 - d2) / l);
+        if (t < mejor) mejor = t;
+      }
+      return mejor;
+    }
     // desplazamiento en fracciones de pantalla (de -1 a 1 es el ancho/alto visible a la distancia del objetivo)
     cam.desplazar = (dx, dy) => {
       const { d, u } = ejes();
