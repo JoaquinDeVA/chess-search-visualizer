@@ -108,7 +108,7 @@
         const migas = ['<button data-g="-1">Raíz</button>']
           .concat(datos.camino.slice(1).map(m => '<button data-g="' + m.g + '">' + esc(etiquetaJugada(m.d)) + '</button>'));
         const filas = datos.filas.map(f =>
-          '<button class="jug' + (f.enLinea ? ' linea' : '') + '" data-g="' + f.g + '"><i class="muestra" style="background:' + rgb(Arbol.colorEval(f.d.valor)) + '"></i>' +
+          '<button class="jug' + (f.enLinea ? ' linea' : '') + '" data-g="' + f.g + '"><i class="muestra" style="background:' + rgb(Paleta.colorEval(f.d.valor)) + '"></i>' +
           '<span>' + esc(etiquetaJugada(f.d)) + '</span><b>' + num(f.nodos) + '</b></button>').join('');
         jugadasEl.innerHTML = '<div class="migas">' + migas.join(' › ') + '</div>' +
           '<div class="cab"><span>' + (datos.camino.length ? 'Siguiente jugada' : 'Elige una jugada') + '</span><span>posiciones</span></div>' +

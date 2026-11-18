@@ -176,20 +176,6 @@
     return Object.assign({}, r);
   }
 
-  const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255].map(x => x / 255);
-  // Paleta divergente para fondo oscuro, legible con daltonismo (eje azul-naranja) y con los dos
-  // extremos igual de visibles: el azul de marca #003CA3 apenas se veía sobre el negro.
-  const AZUL = hex(0x4D97FF), GRIS = hex(0xB8BDC9), NARANJA = hex(0xF28C38), SIN_EVAL = hex(0x6A7690);
-
-  // Valor para el bando que busca (las blancas): naranja (0, mejor para negras) -> gris (0.5) ->
-  // azul (1, mejor para blancas), lineal por tramos. Sin evaluación: gris pizarra (posición abierta).
-  function colorEval(v) {
-    if (!conEval(v)) return SIN_EVAL.slice();
-    v = Math.min(1, Math.max(0, v));
-    const [a, b, f] = v < 0.5 ? [NARANJA, GRIS, v * 2] : [GRIS, AZUL, (v - 0.5) * 2];
-    return a.map((x, i) => x + (b[i] - x) * f);
-  }
-
   const PIEZAS = { p: 'Peón', n: 'Caballo', b: 'Alfil', r: 'Torre', q: 'Dama', k: 'Rey' };
 
   // Nombre de la pieza que hay en la casilla ("e4") de un FEN, o null si está vacía.
@@ -221,7 +207,7 @@
     };
   }
 
-  const Arbol = { ALTO, ALTO_Q, abrir, uci, conEval, preparar, disponer, radiosVecino, disponerTodo, TOPE_VECINO, pesos, umbralPeso, reloj, contadores, colorEval, fen, describir, piezaEn };
+  const Arbol = { ALTO, ALTO_Q, abrir, uci, conEval, preparar, disponer, radiosVecino, disponerTodo, TOPE_VECINO, pesos, umbralPeso, reloj, contadores, fen, describir, piezaEn };
   if (typeof module !== 'undefined' && module.exports) module.exports = Arbol;
   else window.Arbol = Arbol;
 })();

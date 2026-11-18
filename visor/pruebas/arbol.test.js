@@ -104,15 +104,6 @@ test('contadores', () => {
   assert.strictEqual(A.contadores(sintetica(), 2).iteracion, 1);
 });
 
-test('colorEval', () => {
-  const cerca = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < 1e-6);
-  const h = x => [x >> 16 & 255, x >> 8 & 255, x & 255].map(v => v / 255);
-  assert.ok(cerca(A.colorEval(1), h(0x4D97FF)));
-  assert.ok(cerca(A.colorEval(0.5), h(0xB8BDC9)));
-  assert.ok(cerca(A.colorEval(0), h(0xF28C38)));
-  assert.ok(cerca(A.colorEval(null), h(0x6A7690)));
-});
-
 test('grabación real python.js: preparar + disponer de la última iteración', () => {
   const txt = fs.readFileSync(path.join(__dirname, '../../datos/python.js'), 'utf8').split('\n')[1];
   const g = JSON.parse(txt.slice(txt.indexOf('= ') + 2).replace(/;\s*$/, ''));
@@ -153,7 +144,6 @@ test('abrir lee el formato compacto; uci, NaN y línea', async () => {
   assert.deepStrictEqual(Array.from(A.preparar(g).esLinea), [1, 1, 1, 0]);
   assert.strictEqual(A.contadores(g, 4).evaluados, 2);
   assert.strictEqual(A.contadores(g, 4).nulas, 1);
-  assert.deepStrictEqual(A.colorEval(NaN), A.colorEval(null));
   assert.strictEqual(A.fen(g, 1), 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R4RK1 b');
   assert.strictEqual(A.fen(g, 2), 'r3k2r/pppp1ppp/8/4p3/8/8/PPPPPPPP/R4RK1 w');
   assert.strictEqual(A.fen(g, 3), 'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R b');
