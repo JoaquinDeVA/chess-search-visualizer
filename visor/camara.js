@@ -17,7 +17,7 @@
 
   function crear({ fov = 45, aspecto = 1, cerca = 0.1, lejos = 4000 } = {}) {
     const cam = { fov, aspecto, cerca, lejos, objetivo: [0, 0, 0], yaw: 0.5, pitch: 0.4, dist: 50, radio: 0, dist0: 50,
-      obstaculos: null, margen: 0.3 };   // obstaculos: x,y,z seguidos de los nodos que el zoom no atraviesa
+      obstaculos: null, margen: 0.3, grandes: null };   // obstaculos: x,y,z seguidos de los nodos que el zoom no atraviesa
 
     cam.posicion = () => {
       const cp = Math.cos(cam.pitch);
@@ -112,12 +112,18 @@
     // Fracción (0..1) del trayecto a→b que se recorre sin acercar la cámara a menos de `margen` de un nodo.
     // Un nodo que ya estaba dentro del margen solo bloquea si el trayecto sigue acercándose a él.
     function tramoLibre(a, b) {
-      const P = cam.obstaculos, m2 = cam.margen * cam.margen;
+      const P = cam.obstaculos, mg2 = cam.margen * cam.margen;
       const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
       if (l2 === 0) return 1;
       const l = Math.sqrt(l2);
       let mejor = 1;
-      function probar(i) {
+      // nodos de disco mayor que el margen (raíz, ply 1…): lista corta con su propio margen (x, y, z, margen)
+      function grandes() {
+        const G = cam.grandes;
+        if (G) for (let i = 0; i < G.length; i += 4) probar(i, G, G[i + 3] * G[i + 3]);
+        return mejor;
+      }
+      function probar(i, P, m2) {
         const wx = P[i] - a[0], wy = P[i + 1] - a[1], wz = P[i + 2] - a[2];
         const w2 = wx * wx + wy * wy + wz * wz;
         const s = (wx * v[0] + wy * v[1] + wz * v[2]) / l2;   // proyección del nodo sobre el trayecto
@@ -133,13 +139,13 @@
       const { C, H, cabeza, sig } = rejilla, mg = cam.margen;
       const lo = [0, 1, 2].map(k => Math.floor((Math.min(a[k], b[k]) - mg) / C)), hi = [0, 1, 2].map(k => Math.floor((Math.max(a[k], b[k]) + mg) / C));
       if ((hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1) > 2000) {   // trayecto largo: más barato mirarlos todos
-        for (let i = 0; i < P.length; i += 3) probar(i);
-        return mejor;
+        for (let i = 0; i < P.length; i += 3) probar(i, P, mg2);
+        return grandes();
       }
       for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
-        for (let j = cabeza[cubo(x, y, z, H)]; j >= 0; j = sig[j]) probar(3 * j);
+        for (let j = cabeza[cubo(x, y, z, H)]; j >= 0; j = sig[j]) probar(3 * j, P, mg2);
       }
-      return mejor;
+      return grandes();
     }
     // desplazamiento en fracciones de pantalla (de -1 a 1 es el ancho/alto visible a la distancia del objetivo)
     cam.desplazar = (dx, dy) => {

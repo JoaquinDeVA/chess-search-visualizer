@@ -54,9 +54,22 @@
     lienzo.setAttribute('aria-label', 'Árbol de búsqueda en 3D: arrastra para girar, rueda para acercar');
     contenedor.appendChild(lienzo);
     const camara = Camara.crear();
-    camara.obstaculos = pos.subarray(3 * ultima.primero, 3 * (ultima.ultimo + 1));   // el zoom no atraviesa los nodos
-    (window.requestIdleCallback || setTimeout)(() => camara.preparar());
     const estado = Estado.crear({ vista: (opciones && opciones.vista) || 'curso', iteraciones: ultima.profundidad });
+    // el zoom no atraviesa los nodos de la iteración dibujada; los de disco mayor que el margen (raíz, ply 1,
+    // IIR…) llevan su propio margen: 1,1 veces el radio nominal del shader
+    function obstaculosDe(r) {
+      camara.obstaculos = pos.subarray(3 * r.primero, 3 * (r.ultimo + 1));
+      const g = [];
+      for (let i = r.primero; i <= r.ultimo; i++) {
+        const base = c.tipo[i] === 1 ? 0.14 : c.ply[i] === 0 ? 0.9 : c.ply[i] === 1 ? 0.45 : c.ply[i] === 2 ? 0.3 : 0.18;
+        const m = 1.1 * base * (c.tipo[i] === 3 ? 1.6 : 1);
+        if (m > camara.margen) g.push(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2], m);
+      }
+      camara.grandes = Float32Array.from(g);
+      (window.requestIdleCallback || setTimeout)(() => camara.preparar());
+    }
+    obstaculosDe(ultima);
+    estado.suscribir('iteracion', () => obstaculosDe(arbol.iteracion(estado.get('iteracion'))));
 
     let render = null;
     const listo = Render.crear(lienzo).then(r => { r.subir({ pos, meta, color, padre: Int32Array.from(c.padre), poda, futiles }); render = r; });

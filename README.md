@@ -122,15 +122,15 @@ Medido en Chrome real, ventana delante, 60 Hz, 1756×809, **Comparar** (Rust v2.
 
 | | antes | ahora |
 |---|---|---|
-| Fotogramas ≤ 17,5 ms, sin rotar (×3 / ×1 / ×0,3 / ×0,1) | 83 / 68 / 100 / 100 % | 100 / 100 / 100 / 100 % |
+| Fotogramas ≤ 17,5 ms, sin rotar (×3 / ×1 / ×0,3 / ×0,1) | 83 / 68 / 100 / 100 % | 100 / 100 / 99 / 100 % |
 | Fotogramas ≤ 17,5 ms, rotando (×3 / ×1) | 84 / 63 % | 100 / 100 % |
-| GPU, una vista, peor caso (`medirGpu(30, true)`) | 16,2 ms a ×1 | 7,8 ms |
-| Primer pintado (FCP) en Comparar | 1228 ms | 1040 ms |
+| GPU, una vista, peor caso (`medirGpu(30, true)`) | 6,35 ms | 6,6 ms (el muestreo baja los fotogramas perdidos, no el coste de GPU puro) |
+| Primer pintado (FCP) en Comparar | 1228 ms | 1076 ms |
 
 Qué cambió y por qué (detalle y cifras de cada paso en `.planes/` del repo padre, no versionado aquí):
 - **Carga bajo demanda** (`carga.js`, `preparador.js`): solo se descargan las grabaciones de la vista inicial, cada una en un Worker que descomprime, dispone los nodos y los empaqueta; el hilo principal ya no se bloquea. Sin Worker (por ejemplo abriendo por `file://`) el visor hace lo mismo en el hilo principal. Al cambiar de vista se piden las que falten.
 - **Muestreo de lo tenue** (`shaders.wgsl.js`, `muestrear`): los nodos y aristas que se ven con menos de un 30 % de opacidad se dibujan con una probabilidad proporcional y la opacidad compensada; el coste era sobredibujado y mezcla, no vértices.
-- **Zoom que no atraviesa el árbol** (`camara.js`, `acercarA`): la cámara se frena a 0,3 de un nodo (rejilla hash de los nodos de la última iteración; 0,3 ms por paso de rueda). Girar y desplazar no frenan.
+- **Zoom que no atraviesa el árbol** (`camara.js`, `acercarA`): la cámara se frena a 0,3 de un nodo (1,1 veces el radio en los discos mayores: raíz, ply 1; rejilla hash de los nodos de la iteración mostrada; 0,3 ms por paso de rueda). Girar y desplazar no frenan.
 - **Un cono por hijo** (`arbol.js`, `disponer`): cada rama abre su propio cono (semiapertura 2,6 rad en la raíz, mínimo 0,6) y los hijos se reparten por su casquete; el árbol ya no es un cono único, parece una masa redondeada. Distancia mediana al vecino más cercano en v4: 0,0012 → 0,87 (un nodo mide 0,18 de radio).
 - **Radio por vecino** (`arbol.js`, `radiosVecino`; `shaders.wgsl.js`, `radio`): ningún nodo se dibuja con un radio mayor que 0,45 × la distancia a su vecino más cercano. Se calcula en el Worker tras el primer pintado.
 - Pruebas: `cd visor && node --test pruebas/*.test.js`.

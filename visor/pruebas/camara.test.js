@@ -144,3 +144,13 @@ test('acercarA con una nube aleatoria: la cámara nunca queda a menos de `margen
   }
   assert.ok(frenos > 0, 'nunca se frenó: la nube no estorba');
 });
+
+test('un nodo grande (margen propio en `grandes`) frena a su margen, no al general', () => {
+  const c = Camara.crear();
+  c.yaw = 0; c.pitch = 0; c.objetivo = [0, 0, 0]; c.dist = 50; c.dist0 = 50;
+  c.obstaculos = new Float32Array([100, 0, 0]);   // lejos: solo cuenta el grande
+  c.grandes = new Float32Array([0, 0, 20, 1]);
+  for (let i = 0; i < 200; i++) c.acercarA(0.9, 0.5, 0.5);
+  const dz = c.posicion()[2] - 20;
+  assert.ok(dz >= 1 - 1e-9 && dz < 1 + 1e-6, 'debe quedar a 1 del centro, quedó a ' + dz);
+});
