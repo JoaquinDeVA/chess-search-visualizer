@@ -13,6 +13,9 @@ global.Camara = require('../camara.js');
 global.Estado = require('../estado.js');
 global.Paleta = require('../paleta.js');
 global.Empaquetado = require('../empaquetado.js');
+global.Trayecto = require('../trayecto.js');
+global.Esqueleto = require('../esqueleto.js');
+global.Foco = require('../foco.js');
 global.Render = { crear: () => new Promise(() => {}) };   // la GPU nunca llega
 require('../escena.js');
 const { crearEscena } = global.window;
