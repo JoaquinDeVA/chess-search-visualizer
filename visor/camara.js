@@ -97,6 +97,7 @@
     // construye la rejilla antes del primer zoom (la escena lo pide en un momento ocioso)
     cam.preparar = () => colision.preparar(cam.obstaculos, cam.margen);
     const tramoLibre = (a, b) => colision.tramoLibre(cam.obstaculos, cam.margen, cam.grandes, a, b);
+    cam.tramoLibre = tramoLibre;
     // desplazamiento en fracciones de pantalla (de -1 a 1 es el ancho/alto visible a la distancia del objetivo)
     cam.desplazar = (dx, dy) => {
       const { d, u } = ejes();

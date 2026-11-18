@@ -231,9 +231,16 @@
         if (!render) return;
         if (fundido < 1) fundido = Math.min(1, fundido + dt / DURACION_FUNDIDO);
         if (vuelo) {
-          const pose = Trayecto.avanzarVuelo(vuelo, dt);
+          const antes = { objetivo: camara.objetivo.slice(), dist: camara.dist }, p0 = camara.posicion();
+          const nueva = Trayecto.avanzarVuelo(vuelo, dt);
+          const paso = Trayecto.limitarPaso(antes, nueva, () => {
+            if (!camara.obstaculos) return 1;
+            camara.objetivo = nueva.objetivo; camara.dist = nueva.dist; camara.yaw = nueva.yaw; camara.pitch = nueva.pitch;
+            return camara.tramoLibre(p0, camara.posicion());
+          });
+          const pose = paso.pose;
           camara.objetivo = pose.objetivo; camara.dist = pose.dist; camara.yaw = pose.yaw; camara.pitch = pose.pitch;
-          if (pose.fin) vuelo = null;
+          if (pose.fin || paso.frenado) vuelo = null;
         }
         if (reencuadrar) { reencuadrar = false; if (!tocada) encuadrar(); }
         medir();

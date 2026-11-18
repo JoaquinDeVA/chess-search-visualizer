@@ -34,6 +34,16 @@
     };
   }
 
+  // Frena un paso del vuelo si, al acercarse, la cámara tocaría un nodo (como el zoom de camara.js).
+  // antes y pose: { objetivo, dist, pose de la cámara en `posicion` }; libre(t) = fracción libre del tramo.
+  // Devuelve la pose recortada y si se frenó. Al alejarse nunca frena: así «volver a casa» sale de dentro del árbol.
+  function limitarPaso(antes, pose, tramoLibre) {
+    if (pose.dist >= antes.dist) return { pose, frenado: false };
+    const t = tramoLibre();
+    if (t >= 1) return { pose, frenado: false };
+    return { pose: { ...pose, objetivo: mezclar(antes.objetivo, pose.objetivo, t), dist: antes.dist + (pose.dist - antes.dist) * t }, frenado: true };
+  }
+
   // Pose del recorrido automático, p en 0..1: raíz → conjunto → final de la línea → vista cenital.
   // info = { centro, raiz, finLinea }; radio: el mayor de las vistas que se ven (misma escala en todas);
   // aspecto: ancho/alto del lienzo (en uno estrecho hace falta más distancia para que quepa).
@@ -54,7 +64,7 @@
     return { objetivo: mezclar(a.o, b.o, f), dist: a.dist + (b.dist - a.dist) * f, pitch: Math.asin(dir[1]), yaw: Math.atan2(dir[0], dir[2]) };
   }
 
-  const Trayecto = { crearVuelo, avanzarVuelo, poseRecorrido };
+  const Trayecto = { crearVuelo, avanzarVuelo, limitarPaso, poseRecorrido };
   if (typeof module !== 'undefined' && module.exports) module.exports = Trayecto;
   else window.Trayecto = Trayecto;
 })();

@@ -38,3 +38,17 @@ test('recorrido: un lienzo estrecho aleja la cámara y p fuera de 0..1 se acota'
   assert.deepStrictEqual(T.poseRecorrido(info, 7, 30, 1.5), T.poseRecorrido(info, 1, 30, 1.5));
   assert.deepStrictEqual(T.poseRecorrido(info, -3, 30, 1.5), T.poseRecorrido(info, 0, 30, 1.5));
 });
+
+test('limitarPaso: al acercarse frena en la fracción libre; al alejarse no frena', () => {
+  const antes = { objetivo: [0, 0, 0], dist: 10 };
+  const pose = { objetivo: [4, 0, 0], dist: 6, yaw: 1, pitch: 0.5, fin: false };
+  const libre = t => () => t;
+  const frena = T.limitarPaso(antes, pose, libre(0.5));
+  assert.strictEqual(frena.frenado, true);
+  assert.deepStrictEqual(frena.pose.objetivo, [2, 0, 0]);
+  assert.strictEqual(frena.pose.dist, 8);
+  assert.strictEqual(frena.pose.yaw, 1);
+  assert.strictEqual(T.limitarPaso(antes, pose, libre(1)).frenado, false);
+  const aleja = T.limitarPaso(antes, { ...pose, dist: 12 }, () => { throw new Error('no debe consultar la colisión'); });
+  assert.strictEqual(aleja.frenado, false);
+});
