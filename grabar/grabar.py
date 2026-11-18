@@ -19,6 +19,7 @@ import chess.pgn
 sys.path.insert(0, os.environ.get("MOTOR_SRC", "/path/to/chess-ai-engine/src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from grabar_comun import escribir_js_grabacion, perft  # noqa: E402
 from chess_engine.bots.iterative_model_book_bot import IterativeModelBookBot  # noqa: E402
 from chess_engine.models.cards import CARDS_DIR  # noqa: E402
 from chess_engine.search.chess_game_state import ChessGameState  # noqa: E402
@@ -84,23 +85,10 @@ def linea_principal(bot, board: chess.Board, profundidad: int) -> list[str]:
     return linea
 
 
-def _perft(board: chess.Board, profundidad: int) -> int:
-    if profundidad == 0:
-        return 1
-    if profundidad == 1:
-        return board.legal_moves.count()
-    total = 0
-    for m in list(board.legal_moves):
-        board.push(m)
-        total += _perft(board, profundidad - 1)
-        board.pop()
-    return total
-
-
 def sin_poda(board: chess.Board, profundidad: int) -> int:
     """Suma de perft(1..profundidad): posiciones de un minimax completo sin quiescencia."""
     b = board.copy()
-    return sum(_perft(b, d) for d in range(1, profundidad + 1))
+    return sum(perft(b, d) for d in range(1, profundidad + 1))
 
 
 def precision_de_ficha(modelo: str) -> dict | None:
@@ -171,11 +159,7 @@ def _redondear(valor):
 
 def escribir_js(grabacion: dict, ruta: Path) -> None:
     """Escribe el `.js` del contrato: JSON compacto con los floats a 4 decimales."""
-    nombre = grabacion["meta"]["nombre"]
-    cuerpo = json.dumps(_redondear(grabacion), separators=(",", ":"), ensure_ascii=False)
-    texto = ("window.GRABACIONES = window.GRABACIONES || {};\n"
-             f"window.GRABACIONES[{json.dumps(nombre)}] = {cuerpo};\n")
-    Path(ruta).write_text(texto, encoding="utf-8")
+    escribir_js_grabacion(grabacion["meta"]["nombre"], _redondear(grabacion), ruta)
 
 
 def main() -> None:

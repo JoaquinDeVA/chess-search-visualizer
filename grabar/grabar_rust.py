@@ -26,7 +26,8 @@ sys.path.insert(0, str(AQUI))
 import chess_engine  # noqa: E402
 from chess_engine import _core as nucleo_real  # noqa: E402
 
-from grabar import _perft, precision_de_ficha  # noqa: E402
+from grabar import precision_de_ficha  # noqa: E402
+from grabar_comun import sin_poda_estimado  # noqa: E402
 from grabar_rust_nucleo import escribir_js  # noqa: E402  (formato compacto)
 
 PROFUNDIDAD_MAXIMA = 64
@@ -37,20 +38,6 @@ def cubierto_por_tablas(fen: str) -> int:
     """1 si las tablas de finales ya saben el resultado de la posición (como en trazador.py)."""
     campos = fen.split()
     return int(sum(c.isalpha() for c in campos[0]) <= PIEZAS_TABLAS and campos[2] == "-")
-
-
-def sin_poda_estimado(board: chess.Board, profundidad: int, exacta_hasta: int = 5) -> tuple[int, bool]:
-    """Posiciones de un minimax completo hasta `profundidad`: exactas hasta `exacta_hasta` plies y,
-    más allá, extrapoladas con el factor de ramificación del último ply contado. Devuelve
-    `(número, estimado)`."""
-    b = board.copy()
-    cuentas = [_perft(b, d) for d in range(1, min(profundidad, exacta_hasta) + 1)]
-    estimado = profundidad > exacta_hasta
-    if estimado:
-        factor = cuentas[-1] / cuentas[-2]
-        while len(cuentas) < profundidad:
-            cuentas.append(round(cuentas[-1] * factor))
-    return sum(cuentas), estimado
 
 
 def cargar_nucleo_trazado():

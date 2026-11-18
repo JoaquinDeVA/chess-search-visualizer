@@ -25,6 +25,8 @@ from pathlib import Path
 import chess
 import numpy as np
 
+from grabar_comun import escribir_js_grabacion, sin_poda_estimado
+
 AQUI = Path(__file__).resolve().parent
 MOTOR = Path("/path/to/chess-ai-engine")
 
@@ -32,31 +34,6 @@ MOTOR = Path("/path/to/chess-ai-engine")
 COLUMNAS = [("padre", "<i4"), ("jugada", "<u2"), ("ply", "u1"), ("iter", "u1"), ("tipo", "u1"),
             ("eval", "<f4"), ("t", "<f4"), ("legales", "u1"), ("abiertos", "u1"), ("final", "u1"), ("futiles", "u1")]
 TIPOS_JS = {"<i4": "i32", "<u2": "u16", "u1": "u8", "<f4": "f32"}
-
-
-def _perft(board: chess.Board, profundidad: int) -> int:
-    if profundidad == 1:
-        return board.legal_moves.count()
-    total = 0
-    for m in list(board.legal_moves):
-        board.push(m)
-        total += _perft(board, profundidad - 1)
-        board.pop()
-    return total
-
-
-def sin_poda_estimado(board: chess.Board, profundidad: int, exacta_hasta: int = 5) -> tuple[int, bool]:
-    """Posiciones de un minimax completo hasta `profundidad`: exactas hasta `exacta_hasta` plies y,
-    más allá, extrapoladas con el factor de ramificación del último ply contado (como en
-    grabar_rust.py). Devuelve `(número, estimado)`."""
-    b = board.copy()
-    cuentas = [_perft(b, d) for d in range(1, min(profundidad, exacta_hasta) + 1)]
-    estimado = profundidad > exacta_hasta
-    if estimado:
-        factor = cuentas[-1] / cuentas[-2]
-        while len(cuentas) < profundidad:
-            cuentas.append(round(cuentas[-1] * factor))
-    return sum(cuentas), estimado
 
 
 def trazar(fen: str, segundos: float, limite: int, carpeta: Path) -> dict:
@@ -134,12 +111,8 @@ def grabar(nombre, etiqueta, board, presupuesto_s, limite_nodos, modelo, ficha) 
 
 
 def escribir_js(grabacion: dict, ruta: Path) -> None:
-    nombre = grabacion["meta"]["nombre"]
-    cuerpo = json.dumps({"meta": grabacion["meta"], "nodos": empaquetar(grabacion["nodos"])},
-                        separators=(",", ":"), ensure_ascii=False)
-    texto = ("window.GRABACIONES = window.GRABACIONES || {};\n"
-             f"window.GRABACIONES[{json.dumps(nombre)}] = {cuerpo};\n")
-    Path(ruta).write_text(texto, encoding="utf-8")
+    escribir_js_grabacion(grabacion["meta"]["nombre"],
+                          {"meta": grabacion["meta"], "nodos": empaquetar(grabacion["nodos"])}, ruta)
 
 
 def main() -> None:
