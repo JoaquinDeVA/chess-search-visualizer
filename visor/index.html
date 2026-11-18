@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317181B'/%3E%3Cpath d='M16 6v8M16 14l-7 7M16 14l7 7' stroke='%23B8BDC9' stroke-width='2' fill='none'/%3E%3Ccircle cx='16' cy='6' r='3' fill='%23F5D547'/%3E%3Ccircle cx='9' cy='22' r='3' fill='%234D97FF'/%3E%3Ccircle cx='23' cy='22' r='3' fill='%23F28C38'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="estilo.css">
+<script src="carga.js"></script>
+<script>Carga.iniciales().forEach(Carga.cargar);</script>
 </head>
 <body>
 <div id="vistas">
@@ -63,11 +65,6 @@
 <div id="aviso-error" role="alert" hidden></div>
 <div id="aviso-grabaciones">No encuentro las grabaciones: ejecuta grabar/grabar.py (ver README)</div>
 
-<script src="../datos/python.js"></script>
-<script src="../datos/curso.js"></script>
-<script src="../datos/rust.js"></script>
-<script src="../datos/ampliado.js"></script>
-<script src="../datos/v4.js"></script>
 <script src="datos.js"></script>
 <script src="arbol.js"></script>
 <script src="estado.js"></script>
@@ -88,12 +85,11 @@
       : 'No se pudo dibujar el árbol: ' + (err && err.message ? err.message : err);
     el.hidden = false;
   };
-  if (!window.GRABACIONES || Object.keys(window.GRABACIONES).length === 0) {
-    document.getElementById('aviso-grabaciones').style.display = 'flex';
-  } else {
-    // las grabaciones compactas se descomprimen antes de empezar
-    Promise.all(Object.values(window.GRABACIONES).map(Arbol.abrir)).then(iniciar).catch(window.avisarError);
-  }
+  // solo se descargan las grabaciones de la vista inicial; el resto, al cambiar de vista
+  Carga.cargarVarias(Carga.iniciales()).then(iniciar).catch(err => {
+    if (err && err.falta) document.getElementById('aviso-grabaciones').style.display = 'flex';
+    else window.avisarError(err);
+  });
 </script>
 </body>
 </html>

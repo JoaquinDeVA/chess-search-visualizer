@@ -12,15 +12,15 @@
 
   function iniciar() {
     const params = new URLSearchParams(location.search);
-    const G = window.GRABACIONES;
+    const G = window.GRABACIONES, CAT = Carga.CATALOGO;
     const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 17.4;   // 20 s reproducidos un 15 % más rápido
     const final = params.get('t') === 'final';
     // grabaciones en el orden de la historia; la comparación empieza con las dos últimas
-    const ORDEN = ['curso', 'python', 'rust', 'ampliado', 'v4'].filter(n => G[n]);
+    const ORDEN = Carga.NOMBRES;
     const vistaDe = { '1': 'curso', '2': 'python', '3': 'rust', '4': 'ampliado', '5': 'v4', '6': 'comparar' };
     const par = ORDEN.slice(-2);
     let modo = params.get('vista') || 'curso';
-    if (modo === 'comparar' ? ORDEN.length < 2 : !G[modo]) modo = ORDEN[0];
+    if (modo !== 'comparar' && !CAT[modo]) modo = ORDEN[0];
 
     const vistas = { a: document.getElementById('vista-a'), b: document.getElementById('vista-b') };
     const cabecera = document.getElementById('cabecera');
@@ -120,12 +120,15 @@
     const titulo = cabecera.querySelector('.titulo');
     const selectores = [...cabecera.querySelectorAll('select')];
     selectores.forEach((s, i) => {
-      for (const n of ORDEN) s.add(new Option(G[n].meta.etiqueta, n));
+      for (const n of ORDEN) s.add(new Option(CAT[n], n));
       s.addEventListener('change', () => {
-        if (s.value === par[1 - i]) par[1 - i] = par[i];   // si elige la otra, se intercambian
-        par[i] = s.value;
+        const elegida = s.value;
         s.blur();
-        aplicarModo(); tRepro = 0; pausa = true;
+        Carga.cargar(elegida).then(() => {
+          if (elegida === par[1 - i]) par[1 - i] = par[i];   // si elige la otra, se intercambian
+          par[i] = elegida;
+          aplicarModo(); tRepro = 0; pausa = true;
+        }).catch(window.avisarError);
       });
     });
 
@@ -165,8 +168,7 @@
     const ayuda = document.getElementById('ayuda'), botonAyuda = barra.querySelector('#lt-ayuda');
     // las vistas de la ayuda salen de las grabaciones: el mismo nombre que en el panel y el selector
     document.getElementById('ayuda-vistas').innerHTML = Object.keys(vistaDe)
-      .filter(k => vistaDe[k] === 'comparar' ? ORDEN.length >= 2 : G[vistaDe[k]])
-      .map(k => '<dt><kbd>' + k + '</kbd></dt><dd>' + (vistaDe[k] === 'comparar' ? 'Comparar (dos a la vez)' : G[vistaDe[k]].meta.etiqueta) + '</dd>')
+      .map(k => '<dt><kbd>' + k + '</kbd></dt><dd>' + (vistaDe[k] === 'comparar' ? 'Comparar (dos a la vez)' : CAT[vistaDe[k]]) + '</dd>')
       .join('');
     function verAyuda(si) {
       ayuda.hidden = !si;
@@ -232,7 +234,7 @@
       else if (vistaDe[k]) {
         const nuevo = vistaDe[k];
         // al cambiar de modo la reproducción vuelve al principio, en pausa
-        if (nuevo === 'comparar' ? ORDEN.length >= 2 : G[nuevo]) { modo = nuevo; aplicarModo(); tRepro = 0; pausa = true; }
+        Carga.cargarVarias(nuevo === 'comparar' ? par : [nuevo]).then(() => { modo = nuevo; aplicarModo(); tRepro = 0; pausa = true; }).catch(window.avisarError);
       }
       else if (k === 'c' || k === 'C') tour = !tour;
       else if (k === 'l' || k === 'L') lineaOn = !lineaOn;
