@@ -73,20 +73,8 @@
     }
 
     let activas = [];
-    // colores de la ayuda: los fijos y las técnicas de lo que se está viendo (catalogo.js)
     const leyendaEl = document.getElementById('ayuda-leyenda');
-    const filaLeyenda = (muestra, texto) => '<dt><i class="muestra ' + muestra + '"></i></dt><dd>' + texto + '</dd>';
-    function leyenda(nombres) {
-      const tec = Catalogo.tecnicasDeVarias(nombres);
-      leyendaEl.innerHTML =
-        filaLeyenda('m-eval', 'cómo ve la posición: <b class="t-negras">mejor para negras</b>, gris si está igualada, <b class="t-blancas">mejor para blancas</b>') +
-        filaLeyenda('m-abierta', 'posición sin valorar, abierta para mirar más allá') +
-        tec.filter(t => t.clave !== 'futiles').map(t => filaLeyenda(t.muestra, t.ayuda)).join('') +
-        filaLeyenda('m-fin', 'cuadrado: fin de partida (mate o tablas)') +
-        filaLeyenda('m-poda', 'triángulo gris: jugadas descartadas') +
-        tec.filter(t => t.clave === 'futiles').map(t => filaLeyenda(t.muestra, t.ayuda)).join('') +
-        filaLeyenda('m-linea', 'la línea elegida: la jugada que juega y lo que espera después');
-    }
+    const leyenda = nombres => { leyendaEl.innerHTML = Ayuda.htmlLeyenda(Catalogo.tecnicasDeVarias(nombres)); };
 
     function aplicarModo() {
       document.body.classList.toggle('comparando', modo === 'comparar');
@@ -103,28 +91,17 @@
       // fin de la línea de tiempo real: el mayor de los que se ven
       finReal = Math.max(...activas.map(v => v.grab.meta.tiempo_real_s));
       // marcas del comienzo de cada iteración, en tiempo de reproducción
-      marcas = [];
+      const lista = Barra.calcularMarcas(activas.map(v => v.grab), DUR, finReal);
+      marcas = Barra.ordenadas(lista);
       marcasEl.innerHTML = '';
-      // cada marca lleva el número de su profundidad, salvo si pisaría el de la marca anterior
-      activas.forEach((v, j) => {
-        let ultimaConNumero = -Infinity;
-        for (const it of v.grab.meta.iteraciones) {
-          const tr = v.grab.nodos.t[it.primero] * DUR / finReal;
-          marcas.push(tr);
-          const d = document.createElement('div');
-          d.className = 'marca' + (j === 1 ? ' b' : '');
-          d.style.left = (100 * tr / DUR) + '%';
-          d.title = CAT[v.nombre].etiqueta + ': empieza a mirar ' + it.profundidad + (it.profundidad === 1 ? ' jugada' : ' jugadas');
-          if (tr - ultimaConNumero > 0.025 * DUR) {
-            const n = document.createElement('span');
-            n.textContent = it.profundidad;
-            d.appendChild(n);
-            ultimaConNumero = tr;
-          }
-          marcasEl.appendChild(d);
-        }
-      });
-      marcas.sort((x, y) => x - y);
+      for (const m of lista) {
+        const v = activas[m.vista], d = document.createElement('div');
+        d.className = 'marca' + (m.vista === 1 ? ' b' : '');
+        d.style.left = (100 * m.tr / DUR) + '%';
+        d.title = CAT[v.nombre].etiqueta + ': empieza a mirar ' + m.profundidad + (m.profundidad === 1 ? ' jugada' : ' jugadas');
+        if (m.numero) { const n = document.createElement('span'); n.textContent = m.profundidad; d.appendChild(n); }
+        marcasEl.appendChild(d);
+      }
       // filtro de profundidad: vuelve a «todo», hasta el ply más hondo de lo que se ve
       plyMax = Math.max(...activas.map(v => v.escena.plyMaximo));
       filtro.max = plyMax;
@@ -155,11 +132,7 @@
 
     // ---- línea de tiempo: ▶/❚❚ y un deslizador para todo el recorrido
     const barra = document.getElementById('linea-tiempo');
-    barra.innerHTML = '<button type="button" id="lt-boton" title="Reproducir o pausar (Espacio)" aria-label="Reproducir o pausar"></button>' +
-      '<div id="lt-pista"><input type="range" id="lt-barra" min="0" max="1000" step="1" value="0"><div id="lt-marcas"></div></div>' +
-      '<span id="lt-tiempo"></span>' +
-      '<label id="lt-plies" title="Oculta los nodos más profundos">Ver hasta la jugada <input type="range" id="lt-ply" min="1" step="1"><b></b></label>' +
-      '<button type="button" id="lt-ayuda" title="Teclas y colores (H)" aria-controls="ayuda" aria-expanded="false"><span class="signo">?</span>Ayuda</button>';
+    barra.innerHTML = Barra.htmlBarra();
     const boton = barra.querySelector('button'), deslizador = barra.querySelector('#lt-barra'), etiqueta = barra.querySelector('#lt-tiempo');
     const marcasEl = barra.querySelector('#lt-marcas'), filtro = barra.querySelector('#lt-ply'), filtroEl = barra.querySelector('#lt-plies b');
     function filtrar() {
@@ -182,19 +155,8 @@
     aplicarModo();
 
     // ---- ayuda: botón «? Ayuda» o tecla H; se cierra con H, Esc o un clic fuera
-    const ayuda = document.getElementById('ayuda'), botonAyuda = barra.querySelector('#lt-ayuda');
-    // las vistas de la ayuda salen de las grabaciones: el mismo nombre que en el panel y el selector
-    document.getElementById('ayuda-vistas').innerHTML = Object.keys(vistaDe)
-      .map(k => '<dt><kbd>' + k + '</kbd></dt><dd>' + (vistaDe[k] === 'comparar' ? 'Comparar (dos a la vez)' : CAT[vistaDe[k]].etiqueta) + '</dd>')
-      .join('');
-    function verAyuda(si) {
-      ayuda.hidden = !si;
-      botonAyuda.setAttribute('aria-expanded', si);
-    }
-    botonAyuda.addEventListener('click', e => { verAyuda(ayuda.hidden); botonAyuda.blur(); e.stopPropagation(); });
-    document.addEventListener('pointerdown', e => {
-      if (!ayuda.hidden && !ayuda.contains(e.target) && !botonAyuda.contains(e.target)) verAyuda(false);
-    });
+    const ayudaPanel = Ayuda.crear(document.getElementById('ayuda'), barra.querySelector('#lt-ayuda'));
+    document.getElementById('ayuda-vistas').innerHTML = Ayuda.htmlVistas(vistaDe, CAT);
 
     // ---- foco: clic en un nodo, ↓ ↑ por la línea elegida, Esc para volver
     function enfocar(v, g) { v.escena.enfocar(g); tour = false; }
@@ -264,33 +226,31 @@
 
     // ---- teclado
     document.addEventListener('keydown', e => {
-      const k = e.key;
-      if (e.repeat && k === ' ') { e.preventDefault(); return; }
-      if (k === ' ') { alternar(); e.preventDefault(); }
-      else if (k === 'r' || k === 'R') { tRepro = 0; pausa = false; }
-      else if (vistaDe[k]) {
-        const nuevo = vistaDe[k];
-        // al cambiar de modo la reproducción vuelve al principio, en pausa
-        Carga.cargarVarias(nuevo === 'comparar' ? par : [nuevo]).then(() => { modo = nuevo; aplicarModo(); tRepro = 0; pausa = true; }).catch(window.avisarError);
+      const a = Teclado.accionDeTecla(e, vistaDe);
+      if (!a) return;
+      if (a.prevenir) e.preventDefault();
+      switch (a.accion) {
+        case 'alternar': alternar(); break;
+        case 'reiniciar': tRepro = 0; pausa = false; break;
+        case 'vista':
+          // al cambiar de modo la reproducción vuelve al principio, en pausa
+          Carga.cargarVarias(a.vista === 'comparar' ? par : [a.vista]).then(() => { modo = a.vista; aplicarModo(); tRepro = 0; pausa = true; }).catch(window.avisarError);
+          break;
+        case 'camara': tour = !tour; break;
+        case 'linea': lineaOn = !lineaOn; break;
+        case 'casa': tour = false; activas.forEach(v => v.escena.irACasa()); break;
+        case 'pantalla':
+          if (document.fullscreenElement) document.exitFullscreen();
+          else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+          break;
+        case 'marca': tRepro = Teclado.saltoMarca(marcas, tRepro, a.sentido, DUR); break;
+        case 'saltar': tRepro = Math.max(0, Math.min(DUR, tRepro + a.segundos)); break;
+        case 'linea-paso': seguirLinea(a.paso); break;
+        case 'subir': subir(); break;
+        case 'ayuda': ayudaPanel.ver(!ayudaPanel.abierta()); break;
+        // con la ayuda abierta, Esc solo la cierra; si no, suelta el nodo enfocado
+        case 'escape': if (ayudaPanel.abierta()) ayudaPanel.ver(false); else soltar(); break;
       }
-      else if (k === 'c' || k === 'C') tour = !tour;
-      else if (k === 'l' || k === 'L') lineaOn = !lineaOn;
-      else if (k === 'Home' || k === '0') { tour = false; activas.forEach(v => v.escena.irACasa()); }
-      else if (k === 'f' || k === 'F') {
-        if (document.fullscreenElement) document.exitFullscreen();
-        else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-      }
-      // con mayúsculas, al comienzo de la iteración anterior o de la siguiente
-      else if (k === 'ArrowLeft' && e.shiftKey) { const m = marcas.filter(x => x < tRepro - 0.05); tRepro = m.length ? m[m.length - 1] : 0; }
-      else if (k === 'ArrowRight' && e.shiftKey) { const m = marcas.find(x => x > tRepro + 0.05); tRepro = m === undefined ? DUR : m; }
-      else if (k === 'ArrowLeft') tRepro = Math.max(0, tRepro - 1);
-      else if (k === 'ArrowRight') tRepro = Math.min(DUR, tRepro + 1);
-      else if (k === 'ArrowDown') { seguirLinea(1); e.preventDefault(); }
-      else if (k === 'ArrowUp') { seguirLinea(-1); e.preventDefault(); }
-      else if (k === 'Backspace') { subir(); e.preventDefault(); }
-      else if (k === 'h' || k === 'H') verAyuda(ayuda.hidden);
-      // con la ayuda abierta, Esc solo la cierra; si no, suelta el nodo enfocado
-      else if (k === 'Escape') { if (!ayuda.hidden) verAyuda(false); else soltar(); }
     });
 
     // ---- bucle: se dibuja solo cuando algo cambia (reproducción, cámara automática, arrastre, fundido o vuelo)
