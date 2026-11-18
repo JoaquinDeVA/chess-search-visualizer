@@ -42,14 +42,29 @@ test('preparar calcula hijos y podas', () => {
   assert.deepStrictEqual(Array.from(a.esLinea), [0, 0, 1, 1, 0, 0, 0]);
 });
 
-test('disponer coloca la raíz en el origen y baja por ply', () => {
+test('disponer coloca la raíz en el origen y cada rama mide ALTO (ALTO_Q en quiescencia)', () => {
   const a = A.preparar(sintetica());
-  const p = A.disponer(a, 2, 6);
+  const p = A.disponer(a, 2, 6), n = a.grabacion.nodos;
   assert.deepStrictEqual(Array.from(p.slice(0, 3)), [0, 0, 0]);
-  assert.strictEqual(p[3 * 1 + 1], -6);   // nodo 3, ply 1
-  assert.strictEqual(p[3 * 2 + 1], -6);   // nodo 4, ply 1
-  assert.strictEqual(p[3 * 3 + 1], -9);   // nodo 5 (quiescencia): -6 - ALTO_Q
-  assert.strictEqual(p[3 * 4 + 1], -12);  // nodo 6 (terminal), ply 2
+  for (let g = 3; g <= 6; g++) {
+    const i = g - 2, q = n.padre[g] - 2;
+    const largo = Math.hypot(p[3 * i] - p[3 * q], p[3 * i + 1] - p[3 * q + 1], p[3 * i + 2] - p[3 * q + 2]);
+    assert.ok(Math.abs(largo - (n.tipo[g] === 1 ? A.ALTO_Q : A.ALTO)) < 1e-4, `rama del nodo ${g}: ${largo}`);
+  }
+});
+
+test('disponer separa a los hermanos: ningún par de hijos de un nodo coincide', () => {
+  const N = 40, padre = [-1], ply = [0];
+  for (let i = 1; i < N; i++) { padre.push(i <= 30 ? 0 : i - 30); ply.push(i <= 30 ? 1 : 2); }
+  const rec = { meta: { iteraciones: [], linea: [] }, nodos: {
+    padre, jugada: padre.map(() => 'x'), ply, iter: ply.map(() => 1), tipo: ply.map(() => 0),
+    eval: ply.map(() => null), t: ply.map(() => 0), legales: ply.map(() => 0), abiertos: ply.map(() => 0), fen: [] } };
+  const p = A.disponer(A.preparar(rec), 0, N - 1);
+  let min = Infinity;
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+    min = Math.min(min, Math.hypot(p[3 * i] - p[3 * j], p[3 * i + 1] - p[3 * j + 1], p[3 * i + 2] - p[3 * j + 2]));
+  }
+  assert.ok(min > 0.5, `distancia mínima ${min}`);
 });
 
 test('disponer es determinista', () => {
@@ -197,4 +212,25 @@ test('describir dice qué es un nodo con los criterios del color', () => {
   assert.strictEqual(A.describir(g, 6).clase, 'terminal');     // y el terminal, a la de final
   g.nodos.futiles = [0, 0, 5, 0, 0, 0, 0];
   assert.strictEqual(A.describir(g, 2).futiles, 5);
+});
+
+test('radiosVecino: 255 si no hay vecino a menos del tope y proporcional a la distancia si lo hay', () => {
+  const pos = new Float32Array([0, 0, 0, 0.2, 0, 0, 5, 5, 5, -5.1, 0, 0, -5.1, 0, 0.0004]);
+  const q = A.radiosVecino(pos, 5);
+  assert.strictEqual(q[2], 255);
+  assert.strictEqual(q[0], Math.floor(0.2 / A.TOPE_VECINO * 255));
+  assert.strictEqual(q[1], q[0]);
+  assert.strictEqual(q[3], 1);   // casi coincidentes: el mínimo es 1, nunca 0
+});
+
+test('radiosVecino coincide con la fuerza bruta en una nube aleatoria', () => {
+  const m = 400, pos = new Float32Array(3 * m);
+  let s = 7; for (let i = 0; i < pos.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; pos[i] = (s / 2 ** 32) * 6 - 3; }
+  const q = A.radiosVecino(pos, m);
+  for (let i = 0; i < m; i++) {
+    let mejor = Infinity;
+    for (let j = 0; j < m; j++) if (j !== i) mejor = Math.min(mejor, Math.hypot(pos[3 * i] - pos[3 * j], pos[3 * i + 1] - pos[3 * j + 1], pos[3 * i + 2] - pos[3 * j + 2]));
+    const esperado = mejor >= A.TOPE_VECINO ? 255 : Math.max(1, Math.floor(mejor / A.TOPE_VECINO * 255));
+    assert.strictEqual(q[i], esperado, `nodo ${i}`);
+  }
 });

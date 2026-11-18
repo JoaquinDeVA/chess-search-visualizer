@@ -18,12 +18,11 @@
 
   // datos por nodo global: posición de cada iteración, tipo y color, podas y fútiles
   function empaquetar(c, arbol, iters, n) {
-    const pos = new Float32Array(3 * n);
-    for (const it of iters) pos.set(Arbol.disponer(arbol, it.primero, it.ultimo), 3 * it.primero);
+    const { pos, vecino } = Arbol.disponerTodo(arbol, iters, n);
     const meta = new Uint32Array(n), color = new Uint32Array(n), poda = new Float32Array(n), futiles = new Float32Array(n);
     let plyMaximo = 0;
     for (let g = 0; g < n; g++) {
-      meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16;
+      meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16 | vecino[g] << 24;
       color[g] = Paleta.colorNodo(c, g);
       poda[g] = arbol.podas(g);
       futiles[g] = arbol.futiles(g);
@@ -56,10 +55,18 @@
     contenedor.appendChild(lienzo);
     const camara = Camara.crear();
     camara.obstaculos = pos.subarray(3 * ultima.primero, 3 * (ultima.ultimo + 1));   // el zoom no atraviesa los nodos
+    (window.requestIdleCallback || setTimeout)(() => camara.preparar());
     const estado = Estado.crear({ vista: (opciones && opciones.vista) || 'curso', iteraciones: ultima.profundidad });
 
     let render = null;
     const listo = Render.crear(lienzo).then(r => { r.subir({ pos, meta, color, padre: Int32Array.from(c.padre), poda, futiles }); render = r; });
+    // el radio por vecino de las demás iteraciones llega del Worker después del primer pintado
+    if (grabacion.prep && grabacion.prep.vecinoListo) {
+      grabacion.prep.vecinoListo.then(v => {
+        for (let g = 0; g < meta.length; g++) meta[g] = (meta[g] & 0xFFFFFF) | v[g] << 24;
+        listo.then(() => render && render.subirMeta(meta)).catch(() => {});
+      });
+    }
     // se resuelve si la GPU se pierde; si no llegó a crearse, nunca
     const perdido = listo.then(() => render.perdido).catch(() => new Promise(() => {}));
 

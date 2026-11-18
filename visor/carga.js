@@ -34,10 +34,12 @@
   function conWorker(nombre) {
     return new Promise((ok, mal) => {
       const w = new Worker('preparador.js');
+      let vecinoListo;
       w.onmessage = e => {
-        w.terminate();
-        if (e.data.error) return mal(Object.assign(new Error(e.data.error), { falta: e.data.falta }));
+        if (e.data.vecino) { w.terminate(); vecinoListo(e.data.vecino); return; }
+        if (e.data.error) { w.terminate(); return mal(Object.assign(new Error(e.data.error), { falta: e.data.falta })); }
         const { grab, prep } = e.data;
+        prep.vecinoListo = new Promise(r => { vecinoListo = r; });   // el escena.js lo aplica cuando llega
         grab.prep = prep;
         window.GRABACIONES[nombre] = grab;
         ok(grab);

@@ -125,3 +125,22 @@ test('un nodo dentro del margen no impide alejarse', () => {
   c.acercar(2);
   assert.equal(c.dist, 10);
 });
+
+test('acercarA con una nube aleatoria: la cámara nunca queda a menos de `margen` de un nodo', () => {
+  const m = 3000, P = new Float32Array(3 * m);
+  let s = 11; for (let i = 0; i < P.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; P[i] = (s / 2 ** 32) * 20 - 10; }
+  const minimo = () => { const p = c.posicion(); let r = Infinity; for (let i = 0; i < P.length; i += 3) r = Math.min(r, Math.hypot(P[i] - p[0], P[i + 1] - p[1], P[i + 2] - p[2])); return r; };
+  const c = Camara.crear({ aspecto: 1.5 });
+  c.encuadrar(P); c.obstaculos = P; c.yaw = 0.3; c.pitch = 0.2;
+  assert.ok(minimo() > c.margen);
+  let frenos = 0;
+  for (let paso = 0; paso < 600; paso++) {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    const antes = c.dist;
+    c.acercarA(paso % 5 === 0 ? 0.6 : 0.97, (s % 1000) / 1000, ((s >> 10) % 1000) / 1000);
+    assert.ok(minimo() >= c.margen - 1e-4, `paso ${paso}: ${minimo()}`);
+    if (c.dist > antes - 1e-9) frenos++;
+    if (paso % 100 === 99) { c.acercar(4); c.orbitar(0.7, 0.1); if (minimo() < c.margen) c.acercar(4); }   // se aleja y gira
+  }
+  assert.ok(frenos > 0, 'nunca se frenó: la nube no estorba');
+});

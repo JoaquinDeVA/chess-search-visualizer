@@ -79,10 +79,14 @@ fn fuera2(a: vec4f, b: vec4f) -> bool {
 
 fn radio(m: u32) -> f32 {
   let ply = m & 255u; let tipo = (m >> 8u) & 255u;
-  if (tipo == 1u) { return 0.14; }
   var r = 0.18;
-  if (ply == 0u) { r = 0.9; } else if (ply == 1u) { r = 0.45; } else if (ply == 2u) { r = 0.3; }
-  return select(r, r * 1.6, tipo == 3u);
+  if (tipo == 1u) { r = 0.14; }
+  else if (ply == 0u) { r = 0.9; } else if (ply == 1u) { r = 0.45; } else if (ply == 2u) { r = 0.3; }
+  if (tipo == 3u) { r = r * 1.6; }
+  // radio por vecino: un nodo no se solapa con el más cercano (0,45 de su distancia); 255 = sin vecino a menos de 0,4
+  let vecino = m >> 24u;
+  if (vecino < 255u) { r = min(r, 0.45 * 0.4 * f32(max(vecino, 1u)) / 255.0); }
+  return r;
 }
 
 // ---- nodos: un disco por instancia, de cara a la cámara

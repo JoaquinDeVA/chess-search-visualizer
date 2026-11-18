@@ -105,6 +105,9 @@
       });
     }
 
+    // Reescribe el buffer meta (mismo tamaño que el subido)
+    function subirMeta(meta) { if (buffers) gpu.queue.writeBuffer(buffers.meta, 0, meta); }
+
     // e = { vp, primero, cuenta (nodos de la iteración), visibles, plyMax, foco0, foco1, fundido, corte, linea (false: sin la línea elegida) }
     function escribirUniformes(e) {
       datosU.set(e.vp, 0);
@@ -182,7 +185,7 @@
     const terminar = () => gpu.queue.onSubmittedWorkDone();
 
     // se resuelve si el dispositivo se pierde (GPU reiniciada, controlador, memoria)
-    return { subir, dibujar, identificar, terminar, gpu, formato, perdido: gpu.lost };
+    return { subir, subirMeta, dibujar, identificar, terminar, gpu, formato, perdido: gpu.lost };
   }
 
   window.Render = { crear, cota, instancias };
