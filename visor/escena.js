@@ -20,9 +20,10 @@
   function empaquetar(c, arbol, iters, n) {
     const { pos, vecino } = Arbol.disponerTodo(arbol, iters, n);
     const meta = new Uint32Array(n), color = new Uint32Array(n), poda = new Float32Array(n), futiles = new Float32Array(n);
+    const peso = Arbol.pesos(c.padre, n);
     let plyMaximo = 0;
     for (let g = 0; g < n; g++) {
-      meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16 | vecino[g] << 24;
+      meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16 | peso[g] << 17 | vecino[g] << 24;
       color[g] = Paleta.colorNodo(c, g);
       poda[g] = arbol.podas(g);
       futiles[g] = arbol.futiles(g);
@@ -55,10 +56,28 @@
     contenedor.appendChild(lienzo);
     const camara = Camara.crear();
     const estado = Estado.crear({ vista: (opciones && opciones.vista) || 'curso', iteraciones: ultima.profundidad });
-    // el zoom no atraviesa los nodos de la iteración dibujada; los de disco mayor que el margen (raíz, ply 1,
-    // IIR…) llevan su propio margen: 1,1 veces el radio nominal del shader
+    // los nodos de disco mayor que el margen (raíz, ply 1, IIR…) llevan su propio margen: 1,1 veces el radio nominal del shader
+    // Esqueleto: de lejos solo se dibujan los nodos cuyo subárbol pesa al menos un umbral (ver Arbol.pesos). El
+    // umbral deja ~OBJETIVO_ESQUELETO nodos con el árbol entero a la vista y baja a 0 al acercarse la cámara.
+    const OBJETIVO_ESQUELETO = 20000;
+    const peso = g => (meta[g] >>> 17) & 63;
+    const umbrales = new Map();   // primero de cada iteración -> umbral del árbol entero
+    const umbralIter = r => {
+      if (!umbrales.has(r.primero)) umbrales.set(r.primero, Arbol.umbralPeso(meta, r.primero, r.ultimo + 1, OBJETIVO_ESQUELETO));
+      return umbrales.get(r.primero);
+    };
+    let umbralFoco = 0;       // umbral del subárbol enfocado (con sus nodos como total)
+    let distRef = 1;          // distancia de la cámara a la que el umbral es el completo: la del último encuadre
+
+    // El zoom no atraviesa los nodos que se dibujan (los del esqueleto; con umbral 0, todos): los demás, más pequeños,
+    // se desvanecen al acercarse a ellos y no estorban.
     function obstaculosDe(r) {
-      camara.obstaculos = pos.subarray(3 * r.primero, 3 * (r.ultimo + 1));
+      const mn = umbralIter(r) / 2;
+      if (mn > 0) {
+        const o = [];
+        for (let i = r.primero; i <= r.ultimo; i++) if (peso(i) >= mn) o.push(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]);
+        camara.obstaculos = Float32Array.from(o);
+      } else camara.obstaculos = pos.subarray(3 * r.primero, 3 * (r.ultimo + 1));
       const g = [];
       for (let i = r.primero; i <= r.ultimo; i++) {
         const base = c.tipo[i] === 1 ? 0.14 : c.ply[i] === 0 ? 0.9 : c.ply[i] === 1 ? 0.45 : c.ply[i] === 2 ? 0.3 : 0.18;
@@ -101,6 +120,7 @@
       const r = rango();
       focoFin = f + 1;
       while (focoFin <= r.ultimo && c.ply[focoFin] > c.ply[f]) focoFin++;   // la búsqueda es en profundidad: descendientes seguidos
+      umbralFoco = Arbol.umbralPeso(meta, f, focoFin, OBJETIVO_ESQUELETO);
     });
 
     // ---- cámara: encuadra la última iteración (la mayor), igual para todas
@@ -111,7 +131,7 @@
       medir();
       camara.yaw = casa.yaw; camara.pitch = casa.pitch;
       camara.encuadrar(pos.subarray(3 * ultima.primero, 3 * (ultima.ultimo + 1)));
-      casa.objetivo = camara.objetivo.slice(); casa.dist = camara.dist;
+      casa.objetivo = camara.objetivo.slice(); casa.dist = camara.dist; distRef = camara.dist;
       info.centro = camara.objetivo.slice(); info.radio = camara.radio;
       info.raiz = [pos[3 * ultima.primero], pos[3 * ultima.primero + 1], pos[3 * ultima.primero + 2]];
       const f = lineaNodos.length ? lineaNodos[lineaNodos.length - 1] : -1;
@@ -153,15 +173,44 @@
       camara.acercarA(Math.exp(px * 0.001), (e.clientX - r.left) / Math.max(1, r.width), (e.clientY - r.top) / Math.max(1, r.height)); tocada = true; vuelo = null; e.preventDefault();
     }, { passive: false });
 
+    // Umbral de peso según el zoom: el completo a la distancia del último encuadre, y baja a 0 al acercarse a una
+    // décima de ella (escala logarítmica: cada vez que la cámara se acerca a la mitad, baja un 30 %).
+    const zoomUmbral = () => Math.min(1, Math.max(0, 1 + Math.log10(camara.dist / distRef)));
     function uniformes() {
-      const r = rango();
+      const r = rango(), z = zoomUmbral(), foco = estado.get('foco');
+      const completo = umbralIter(r);
       return { vp: camara.matriz(), primero: r.primero, cuenta: r.ultimo - r.primero + 1, visibles, plyMax: plyFiltro,
-               foco0: estado.get('foco'), foco1: focoFin, fundido, corte: camara.corte(), linea: lineaOn };
+               foco0: foco, foco1: focoFin, fundido, corte: camara.corte(), linea: lineaOn,
+               umbral: (foco >= 0 ? umbralFoco : completo) * z, umbralFuera: completo * z };
+    }
+
+    // Fin (exclusivo) del subárbol del nodo g: el nodo siguiente que no cuelga de él. Sin recorrerlo: es el
+    // siguiente hermano de g o, si es el último, el de su padre.
+    function finSubarbol(g) {
+      const p = c.padre[g];
+      if (p < 0) return iters.find(it => it.primero === g).ultimo + 1;
+      const hs = arbol.hijos(p), k = hs.indexOf(g);
+      return k + 1 < hs.length ? hs[k + 1] : finSubarbol(p);
     }
 
     return {
       info, lineaNodos, plyMaximo, listo, perdido, lienzo,
       get foco() { return estado.get('foco'); },
+
+      // Hijos del nodo g (g < 0: la raíz de la última iteración) con el tamaño de su subárbol, de mayor a menor:
+      // las jugadas que más esfuerzo recibieron primero.
+      hijosOrdenados(g) {
+        const padre = g < 0 ? ultima.primero : g;
+        return Array.from(arbol.hijos(padre), h => ({ g: h, nodos: finSubarbol(h) - h, enLinea: !!arbol.esLinea[h] }))
+          .sort((a, b) => b.nodos - a.nodos || a.g - b.g);
+      },
+
+      // Nodos de la raíz hasta g (ambos incluidos); vacío si g < 0.
+      camino(g) {
+        const r = [];
+        for (let k = g; k >= 0; k = c.padre[k]) r.push(k);
+        return r.reverse();
+      },
       // hay un fundido o un vuelo en marcha: hace falta seguir dibujando
       animando: () => fundido < 1 || vuelo !== null,
 
@@ -195,7 +244,8 @@
           if (v > mx[d]) mx[d] = v;
         }
         const tam = Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]);
-        volar(mn.map((v, d) => (v + mx[d]) / 2), Math.max(8, 1.3 * tam), camara.yaw, camara.pitch);
+        distRef = Math.max(8, 1.3 * tam);
+        volar(mn.map((v, d) => (v + mx[d]) / 2), distRef, camara.yaw, camara.pitch);
       },
 
       // Quita el foco y vuelve al encuadre de todo el árbol.
@@ -205,7 +255,7 @@
       },
 
       // Vuelve al encuadre de todo el árbol sin tocar el foco.
-      irACasa() { volar(casa.objetivo, casa.dist, casa.yaw, casa.pitch); tocada = false; },
+      irACasa() { distRef = casa.dist; volar(casa.objetivo, casa.dist, casa.yaw, casa.pitch); tocada = false; },
 
       // Cámara automática: p en 0..1 recorre raíz → conjunto → final de la línea → vista cenital.
       // radio: el mayor de las vistas que se ven, para que todas tengan la misma escala.

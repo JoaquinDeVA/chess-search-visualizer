@@ -14,9 +14,10 @@ self.onmessage = async e => {
     const c = grab.nodos, arbol = Arbol.preparar(grab), n = arbol.n;
     const { pos, vecino, completar } = Arbol.disponerTodo(arbol, grab.meta.iteraciones, n, true);
     const meta = new Uint32Array(n), color = new Uint32Array(n), poda = new Float32Array(n), futiles = new Float32Array(n);
+    const peso = Arbol.pesos(c.padre, n);
     let plyMaximo = 0;
     for (let g = 0; g < n; g++) {
-      meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16 | vecino[g] << 24;
+      meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16 | peso[g] << 17 | vecino[g] << 24;
       color[g] = Paleta.colorNodo(c, g);
       poda[g] = arbol.podas(g);
       futiles[g] = arbol.futiles(g);

@@ -104,6 +104,31 @@
     return { pos, vecino, completar: () => { cada.forEach(f => f()); return vecino; } };
   }
 
+  // Peso de cada nodo = 2·log2 de los nodos de su subárbol (él incluido), redondeado y como mucho 63: cabe en 6 bits
+  // de `meta` y sirve para dibujar de lejos solo el esqueleto (los nodos con subárbol grande). Los hijos siempre
+  // tienen índice mayor que el padre, así que basta un recorrido hacia atrás.
+  function pesos(padre, n) {
+    const tam = new Float64Array(n).fill(1), w = new Uint8Array(n);
+    for (let g = n - 1; g >= 0; g--) {
+      w[g] = Math.min(63, Math.round(2 * Math.log2(tam[g])));
+      if (padre[g] >= 0) tam[padre[g]] += tam[g];
+    }
+    return w;
+  }
+
+  // Menor umbral de peso con el que sobreviven como mucho `objetivo` nodos del rango [desde, hasta) de `meta`
+  // (peso en los bits 17..22). 0 si ya caben todos.
+  function umbralPeso(meta, desde, hasta, objetivo) {
+    const hist = new Float64Array(65);
+    for (let g = desde; g < hasta; g++) hist[(meta[g] >>> 17) & 63]++;
+    let acum = 0;
+    for (let u = 63; u >= 0; u--) {
+      acum += hist[u];
+      if (acum > objetivo) return u + 1;
+    }
+    return 0;
+  }
+
   // Conversión lineal entre tiempo de reproducción y tiempo real.
   function reloj(grabacion, duracionReproduccion_s) {
     const total = grabacion.meta.tiempo_real_s;
@@ -196,7 +221,7 @@
     };
   }
 
-  const Arbol = { ALTO, ALTO_Q, abrir, uci, conEval, preparar, disponer, radiosVecino, disponerTodo, TOPE_VECINO, reloj, contadores, colorEval, fen, describir, piezaEn };
+  const Arbol = { ALTO, ALTO_Q, abrir, uci, conEval, preparar, disponer, radiosVecino, disponerTodo, TOPE_VECINO, pesos, umbralPeso, reloj, contadores, colorEval, fen, describir, piezaEn };
   if (typeof module !== 'undefined' && module.exports) module.exports = Arbol;
   else window.Arbol = Arbol;
 })();

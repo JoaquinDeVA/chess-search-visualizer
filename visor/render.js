@@ -108,11 +108,12 @@
     // Reescribe el buffer meta (mismo tamaño que el subido)
     function subirMeta(meta) { if (buffers) gpu.queue.writeBuffer(buffers.meta, 0, meta); }
 
-    // e = { vp, primero, cuenta (nodos de la iteración), visibles, plyMax, foco0, foco1, fundido, corte, linea (false: sin la línea elegida) }
+    // e = { vp, primero, cuenta (nodos de la iteración), visibles, plyMax, foco0, foco1, fundido, corte, linea (false: sin la línea elegida),
+    //       umbral (peso mínimo de un nodo para dibujarlo; 0 = todos), umbralFuera (lo mismo para los nodos fuera del foco) }
     function escribirUniformes(e) {
       datosU.set(e.vp, 0);
       const dpr = lienzo.width / Math.max(1, lienzo.clientWidth);   // los tamaños en píxeles de los shaders se escalan con él
-      datosU.set([lienzo.width, lienzo.height, e.visibles, e.plyMax, e.foco0, e.foco1, e.fundido, PX_MIN * dpr, e.corte === undefined ? 1e9 : e.corte, dpr], 16);
+      datosU.set([lienzo.width, lienzo.height, e.visibles, e.plyMax, e.foco0, e.foco1, e.fundido, PX_MIN * dpr, e.corte === undefined ? 1e9 : e.corte, dpr, e.umbral || 0, e.umbralFuera || 0], 16);
       gpu.queue.writeBuffer(uniformes, 0, datosU);
     }
     const aDibujar = e => Math.max(0, Math.min(e.cuenta, e.visibles - e.primero));

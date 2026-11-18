@@ -15,6 +15,8 @@ struct U {
   pxMin: f32,        // diámetro mínimo de un nodo, en píxeles
   corte: f32,        // profundidad máxima en la vista (clip.w); más lejos no se dibuja
   dpr: f32,          // píxeles del lienzo por píxel CSS: los tamaños fijos en píxeles se multiplican por él
+  umbral: f32,       // peso mínimo (2·log2 del subárbol) para dibujar un nodo; 0, todos. La línea elegida siempre se dibuja
+  umbralFuera: f32,  // lo mismo para los nodos fuera del subárbol enfocado
 };
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var<storage, read> pos: array<f32>;       // x,y,z por nodo global
@@ -37,8 +39,19 @@ fn punto(i: u32) -> vec3f { return vec3f(pos[3u * i], pos[3u * i + 1u], pos[3u *
 fn cuentaPoda(i: u32) -> f32 { return select(poda[i] - futiles[i], futiles[i], futil == 1u); }
 fn colorPoda() -> vec3f { return select(vec3f(0.478, 0.518, 0.600), vec3f(0.77, 0.71, 0.99), futil == 1u); }
 fn esLinea(i: u32) -> bool { return ((datosNodo[i] >> 16u) & 1u) == 1u; }
-fn oculto(i: u32) -> bool { return f32(i) >= u.visibles || f32(datosNodo[i] & 255u) > u.plyMax; }
+fn peso(i: u32) -> f32 { return f32((datosNodo[i] >> 17u) & 63u); }
+// Esqueleto: de lejos solo se dibujan los nodos cuyo subárbol pesa al menos el umbral (los padres pesan más que sus
+// hijos, así que lo dibujado sigue conectado); la línea elegida y las iteraciones pequeñas (umbral 0) se dibujan enteras.
+fn umbralDe(i: u32) -> f32 { return select(u.umbral, u.umbralFuera, apagado(i)); }
+fn oculto(i: u32) -> bool {
+  return f32(i) >= u.visibles || f32(datosNodo[i] & 255u) > u.plyMax || (!esLinea(i) && peso(i) < umbralDe(i));
+}
 fn apagado(i: u32) -> bool { return u.foco0 >= 0.0 && (f32(i) < u.foco0 || f32(i) >= u.foco1); }
+// Los nodos del esqueleto no se funden con el fondo: opacidad mínima que crece con su peso sobre el umbral.
+fn realce(i: u32) -> f32 {
+  let um = umbralDe(i);
+  return select(0.0, clamp(0.5 + (peso(i) - um) / 12.0, 0.5, 1.0), um > 0.0);
+}
 // Jerarquía de lejos: cuanto más profundo el nodo (ply) y más pequeño se ve un nodo corriente (radio 0,18 en w),
 // más se desvanece (hasta «suelo»); de cerca (>8 px) no hay efecto.
 fn jerarquia(ply: u32, w: f32, suelo: f32) -> f32 {
@@ -145,7 +158,7 @@ fn distancia(uv: vec2f, tipo: u32) -> f32 {
   o.p = clip;
   o.uv = q[v] * marco;
   o.s = s;
-  var a = tenue * select(jerarquia(datosNodo[i] & 255u, clip.w, 0.4), 1.0, esLinea(i)) * cercania(clip.w);
+  var a = max(tenue * select(jerarquia(datosNodo[i] & 255u, clip.w, 0.4), 1.0, esLinea(i)), realce(i)) * cercania(clip.w);
   if (!esLinea(i) && !(u.foco0 >= 0.0 && !apagado(i))) { a = muestrear(i, a); }   // la línea y el foco no se muestrean
   if (a <= 0.0) { o.p = FUERA; return o; }
   o.c = vec4f(atenuar(unpack4x8unorm(color[i]).rgb, i), a * u.fundido);
@@ -176,7 +189,7 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f, @locati
   o.p = select(cb, ca, v == 0u);
   let wv = select(cb.w, ca.w, v == 0u);
   // jerarquía de lejos: las aristas cercanas a la raíz mandan y las profundas (millones) quedan de fondo
-  var a = 0.93 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11) * cercania(wv);
+  var a = max(0.93 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11), 0.8 * realce(i)) * cercania(wv);
   if (!esLinea(i) && !(u.foco0 >= 0.0 && !apagado(i))) { a = muestrear(i, a); }
   if (a <= 0.0) { o.p = FUERA; return o; }
   o.c = vec4f(atenuar(vec3f(0.5, 0.54, 0.62), i), a * u.fundido);

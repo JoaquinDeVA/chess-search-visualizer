@@ -234,3 +234,12 @@ test('radiosVecino coincide con la fuerza bruta en una nube aleatoria', () => {
     assert.strictEqual(q[i], esperado, `nodo ${i}`);
   }
 });
+
+test('pesos: 2·log2 del tamaño del subárbol; umbralPeso deja como mucho `objetivo` nodos', () => {
+  // 0 → {1 → {2}, 3}: tamaños 4, 2, 1, 1
+  assert.deepStrictEqual(Array.from(A.pesos([-1, 0, 1, 0], 4)), [4, 2, 0, 0]);
+  const meta = Uint32Array.from([4, 2, 0, 0], p => p << 17);
+  assert.strictEqual(A.umbralPeso(meta, 0, 4, 10), 0);   // caben todos
+  assert.strictEqual(A.umbralPeso(meta, 0, 4, 2), 1);    // sobreviven los de peso ≥ 1: dos nodos
+  assert.strictEqual(A.umbralPeso(meta, 0, 4, 1), 3);    // solo la raíz
+});
