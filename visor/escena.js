@@ -16,15 +16,8 @@
   const DIR2 = norm([-0.5, 0.3, 1]);
   const DIR3 = norm([0.25, 0.9, 0.45]);   // ligeramente cenital
 
-  // contenedor: elemento HTML (se le añade un lienzo); opciones: { vista }
-  function crearEscena(contenedor, grabacion, opciones) {
-    const c = grabacion.nodos;
-    const arbol = Arbol.preparar(grabacion);
-    const iters = grabacion.meta.iteraciones;
-    const ultima = iters[iters.length - 1];
-    const n = arbol.n;
-
-    // ---- datos por nodo global, una sola vez
+  // datos por nodo global: posición de cada iteración, tipo y color, podas y fútiles
+  function empaquetar(c, arbol, iters, n) {
     const pos = new Float32Array(3 * n);
     for (const it of iters) pos.set(Arbol.disponer(arbol, it.primero, it.ultimo), 3 * it.primero);
     const meta = new Uint32Array(n), color = new Uint32Array(n), poda = new Float32Array(n), futiles = new Float32Array(n);
@@ -36,6 +29,20 @@
       futiles[g] = arbol.futiles(g);
       if (c.ply[g] > plyMaximo) plyMaximo = c.ply[g];
     }
+    return { pos, meta, color, poda, futiles, plyMaximo };
+  }
+
+  // contenedor: elemento HTML (se le añade un lienzo); opciones: { vista }
+  function crearEscena(contenedor, grabacion, opciones) {
+    const c = grabacion.nodos;
+    const arbol = Arbol.preparar(grabacion);
+    const iters = grabacion.meta.iteraciones;
+    const ultima = iters[iters.length - 1];
+    const n = arbol.n;
+
+    // ---- datos por nodo global, una sola vez
+    // (si la grabación viene del Worker de carga.js, ya están hechos)
+    const { pos, meta, color, poda, futiles, plyMaximo } = grabacion.prep || empaquetar(c, arbol, iters, n);
     // línea elegida: solo existe en la última iteración
     const lineaNodos = [];   // nodos globales, de la raíz hacia abajo
     for (let g = ultima.primero; g <= ultima.ultimo; g++) if (arbol.esLinea[g]) lineaNodos.push(g);

@@ -1,6 +1,6 @@
 // Carga de las grabaciones bajo demanda. Script clásico en <head>: window.Carga.
-// Solo se piden los datos de la vista inicial (en paralelo, sin bloquear el análisis del HTML);
-// el resto se descarga al cambiar de vista.
+// Solo se piden los datos de la vista inicial (un Worker por grabación, en paralelo, fuera del hilo principal);
+// el resto se pide al cambiar de vista.
 (function () {
   'use strict';
 
@@ -9,23 +9,25 @@
   const NOMBRES = Object.keys(CATALOGO);
   window.GRABACIONES = window.GRABACIONES || {};
 
-  const domListo = new Promise(r => {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', r); else r();
-  });
   const pedidas = {};
 
-  // Descarga ../datos/<nombre>.js y descomprime sus columnas (Arbol existe cuando el DOM está listo).
+  // Pide al Worker (preparador.js) la grabación ya descomprimida y dispuesta; deja el resultado en
+  // GRABACIONES[nombre] y su empaquetado por nodo en GRABACIONES[nombre].prep.
   function cargar(nombre) {
     if (pedidas[nombre]) return pedidas[nombre];
-    const descarga = new Promise((ok, mal) => {
-      const s = document.createElement('script');
-      s.src = '../datos/' + nombre + '.js';
-      s.async = true;
-      s.onload = ok;
-      s.onerror = () => mal(Object.assign(new Error('No encuentro la grabación ' + nombre), { falta: true }));
-      document.head.appendChild(s);
-    });
-    return (pedidas[nombre] = Promise.all([descarga, domListo]).then(() => window.Arbol.abrir(window.GRABACIONES[nombre])));
+    return (pedidas[nombre] = new Promise((ok, mal) => {
+      const w = new Worker('preparador.js');
+      w.onmessage = e => {
+        w.terminate();
+        if (e.data.error) return mal(Object.assign(new Error(e.data.error), { falta: e.data.falta }));
+        const { grab, prep } = e.data;
+        grab.prep = prep;
+        window.GRABACIONES[nombre] = grab;
+        ok(grab);
+      };
+      w.onerror = e => { w.terminate(); mal(new Error(e.message || 'Falló el Worker')); };
+      w.postMessage({ nombre });
+    }));
   }
 
   // grabaciones que pide la URL: la vista elegida, o las dos últimas en «comparar»
