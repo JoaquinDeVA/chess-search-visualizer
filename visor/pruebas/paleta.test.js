@@ -51,3 +51,12 @@ test('COLORES coincide con las variables de estilo.css', () => {
     assert.strictEqual(parseInt(m[1], 16), v, '--' + k);
   }
 });
+
+test('sin evaluación (null o NaN) no cuenta en el rango y sale gris pizarra con contexto', () => {
+  const c = { tipo: Uint8Array.from([0, 0, 0]), eval: [null, NaN, 0.6], ply: Uint8Array.from([1, 1, 1]) };
+  const ctx = P.contexto(c, 3);
+  assert.ok(Math.abs(ctx.semiancho - 0.1) < 1e-6, ctx.semiancho);
+  const gris = P.colorNodo({ ...c, eval: [null] , tipo: [0], ply: [0] }, 0, { semiancho: 0.1, plyMaximo: 1 });
+  assert.strictEqual(gris, P.empaquetar(P.colorEval(null)));
+  assert.strictEqual(P.colorNodo({ tipo: [0], eval: [NaN], ply: [0] }, 0, { semiancho: 0.1, plyMaximo: 1 }), gris);
+});

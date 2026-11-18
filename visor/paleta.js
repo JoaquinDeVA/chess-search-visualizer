@@ -28,12 +28,13 @@
   // usa la escala absoluta 0..1 y no atenúa.
   const LUZ_MINIMA = 0.45;   // luminosidad de los nodos más profundos (los de la raíz llevan 1)
   const SEMIANCHO_MINIMO = 0.05;   // una grabación casi plana no se estira más allá de ±0,05 alrededor de 0,5
+  const conEval = v => v !== null && v !== undefined && v === v;   // las grabaciones JSON usan null; las compactas, NaN
   function contexto(c, n) {
     const v = [];
     let plyMaximo = 1;
     for (let g = 0; g < n; g++) {
       if (c.ply[g] > plyMaximo) plyMaximo = c.ply[g];
-      if (c.tipo[g] === 0 && c.eval[g] === c.eval[g]) v.push(c.eval[g]);
+      if (c.tipo[g] === 0 && conEval(c.eval[g])) v.push(c.eval[g]);
     }
     v.sort((a, b) => a - b);
     const q = f => v.length ? v[Math.min(v.length - 1, Math.floor(f * v.length))] : 0.5;
@@ -47,7 +48,8 @@
     const base = tipo === 3 ? hex(BLANCO) : tipo === 4 ? hex(NULA) : c.final && c.final[g] ? hex(FINAL) : tipo === 1 ? hex(QUIESCENCIA)
       : tipo === 2 ? hex(TABLA) : tipo === 6 ? hex(RFP) : tipo === 5 || tipo === 7 ? hex(CORTA) : null;
     if (!ctx) return base === null ? empaquetar(colorEval(c.eval[g])) : base;
-    const rgbBase = base === null ? colorEval(0.5 + (c.eval[g] - 0.5) / (2 * ctx.semiancho)) : desempaquetar(base);
+    const rgbBase = base !== null ? desempaquetar(base)
+      : colorEval(conEval(c.eval[g]) ? 0.5 + (c.eval[g] - 0.5) / (2 * ctx.semiancho) : null);
     const luz = 1 - (1 - LUZ_MINIMA) * Math.min(1, c.ply[g] / ctx.plyMaximo);
     return empaquetar(rgbBase.map(x => x * luz));
   }
