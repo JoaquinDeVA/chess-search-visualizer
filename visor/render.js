@@ -6,6 +6,7 @@
 
   const FONDO = { r: 0.090, g: 0.094, b: 0.106, a: 1 };   // gris carbón #17181B, igual que el shader
   const PX_MIN = 2;     // diámetro mínimo de un nodo: que no desaparezca de lejos
+  const FLOATS_U = 28;  // vp (16) + 12 escalares; el struct U de shaders.wgsl.js tiene que sumar lo mismo (pruebas/empaquetado.test.js)
   const ALPHA = {
     color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
     alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
@@ -60,8 +61,8 @@
     // sin profundidad: como en el pase principal, el último nodo dibujado queda encima y es el que se elige
     const pIds = pipeline('vsNodo', 'fsId', 'triangle-strip', { format: 'r32uint' });
 
-    const uniformes = gpu.createBuffer({ size: 112, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const datosU = new Float32Array(28);
+    const uniformes = gpu.createBuffer({ size: 4 * FLOATS_U, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const datosU = new Float32Array(FLOATS_U);
     let buffers = null, grupo = null;
     let tramos = null;   // { norm, fut, linea }: cada uno { inicio, ids } dentro del buffer `lista`
     let texId = null;
@@ -94,7 +95,7 @@
       for (let g = 0; g < d.poda.length; g++) {
         if (d.poda[g] - d.futiles[g] > 0) norm.push(g);
         if (d.futiles[g] > 0) fut.push(g);
-        if ((d.meta[g] >> 16) & 1) linea.push(g);
+        if (Empaquetado.leer('linea', d.meta[g])) linea.push(g);
       }
       tramos = { norm: { inicio: 0, ids: norm }, fut: { inicio: norm.length, ids: fut }, linea: { inicio: norm.length + fut.length, ids: linea } };
       buffers = { pos: subirBuffer(d.pos), meta: subirBuffer(d.meta), color: subirBuffer(d.color), padre: subirBuffer(d.padre), poda: subirBuffer(d.poda), futiles: subirBuffer(d.futiles), lista: subirBuffer(Uint32Array.from([...norm, ...fut, ...linea])) };
@@ -189,5 +190,5 @@
     return { subir, subirMeta, dibujar, identificar, terminar, gpu, formato, perdido: gpu.lost };
   }
 
-  window.Render = { crear, cota, instancias };
+  window.Render = { crear, cota, instancias, FLOATS_U };
 })();

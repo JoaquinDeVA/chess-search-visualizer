@@ -12,6 +12,7 @@ global.Arbol = require('../arbol.js');
 global.Camara = require('../camara.js');
 global.Estado = require('../estado.js');
 global.Paleta = require('../paleta.js');
+global.Empaquetado = require('../empaquetado.js');
 global.Render = { crear: () => new Promise(() => {}) };   // la GPU nunca llega
 require('../escena.js');
 const { crearEscena } = global.window;

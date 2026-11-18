@@ -126,7 +126,7 @@ test('grabación real python.js: preparar + disponer de la última iteración', 
   assert.ok(a.esLinea[u.primero] === 1);
 });
 
-// Grabación compacta como la escribe grabar_rust_hoy.py: columnas seguidas, gzip y base64.
+// Grabación compacta como la escribe grabar_rust_nucleo.py: columnas seguidas, gzip y base64.
 function compacta(columnas, meta) {
   const tipos = [['padre', 'i32'], ['jugada', 'u16'], ['ply', 'u8'], ['iter', 'u8'], ['tipo', 'u8'],
     ['eval', 'f32'], ['t', 'f32'], ['legales', 'u8'], ['abiertos', 'u8'], ['final', 'u8']];

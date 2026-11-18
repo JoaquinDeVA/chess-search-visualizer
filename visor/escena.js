@@ -23,7 +23,7 @@
     const peso = Arbol.pesos(c.padre, n);
     let plyMaximo = 0;
     for (let g = 0; g < n; g++) {
-      meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16 | peso[g] << 17 | vecino[g] << 24;
+      meta[g] = Empaquetado.empaquetar(c.ply[g], c.tipo[g], arbol.esLinea[g], peso[g], vecino[g]);
       color[g] = Paleta.colorNodo(c, g);
       poda[g] = arbol.podas(g);
       futiles[g] = arbol.futiles(g);
@@ -60,7 +60,7 @@
     // Esqueleto: de lejos solo se dibujan los nodos cuyo subárbol pesa al menos un umbral (ver Arbol.pesos). El
     // umbral deja ~OBJETIVO_ESQUELETO nodos con el árbol entero a la vista y baja a 0 al acercarse la cámara.
     const OBJETIVO_ESQUELETO = 20000;
-    const peso = g => (meta[g] >>> 17) & 63;
+    const peso = g => Empaquetado.leer('peso', meta[g]);
     const umbrales = new Map();   // primero de cada iteración -> umbral del árbol entero
     const umbralIter = r => {
       if (!umbrales.has(r.primero)) umbrales.set(r.primero, Arbol.umbralPeso(meta, r.primero, r.ultimo + 1, OBJETIVO_ESQUELETO));
@@ -95,7 +95,7 @@
     // el radio por vecino de las demás iteraciones llega del Worker después del primer pintado
     if (grabacion.prep && grabacion.prep.vecinoListo) {
       grabacion.prep.vecinoListo.then(v => {
-        for (let g = 0; g < meta.length; g++) meta[g] = (meta[g] & 0xFFFFFF) | v[g] << 24;
+        for (let g = 0; g < meta.length; g++) meta[g] = Empaquetado.conVecino(meta[g], v[g]);
         listo.then(() => render && render.subirMeta(meta)).catch(() => {});
       });
     }

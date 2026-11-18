@@ -2,37 +2,20 @@ const test = require('node:test');
 const assert = require('node:assert');
 const Estado = require('../estado.js');
 
-const nuevo = () => Estado.crear({ vista: 'v4', iteraciones: 5, duracion_s: 10 });
+const nuevo = () => Estado.crear({ vista: 'v4', iteraciones: 5 });
 
 test('vista desconocida falla', () => {
   assert.throws(() => Estado.crear({ vista: 'x' }));
 });
 
-test('empieza en la última iteración, sin foco y parado', () => {
+test('empieza en la última iteración y sin foco', () => {
   const e = nuevo();
   assert.strictEqual(e.get('iteracion'), 5);
   assert.strictEqual(e.get('foco'), -1);
-  assert.strictEqual(e.get('reproduciendo'), false);
 });
 
-test('avanzar solo mueve el tiempo si se reproduce y se detiene al final', () => {
+test('iteracion acota su valor', () => {
   const e = nuevo();
-  e.avanzar(3);
-  assert.strictEqual(e.get('tiempo'), 0);
-  e.reproducir();
-  e.avanzar(4);
-  assert.strictEqual(e.get('tiempo'), 4);
-  e.avanzar(100);
-  assert.strictEqual(e.get('tiempo'), 10);
-  assert.strictEqual(e.get('reproduciendo'), false);
-  e.reproducir();   // al final, reinicia
-  assert.strictEqual(e.get('tiempo'), 0);
-});
-
-test('irA y iteracion acotan sus valores', () => {
-  const e = nuevo();
-  e.irA(-3); assert.strictEqual(e.get('tiempo'), 0);
-  e.irA(99); assert.strictEqual(e.get('tiempo'), 10);
   e.iteracion(0); assert.strictEqual(e.get('iteracion'), 1);
   e.iteracion(9); assert.strictEqual(e.get('iteracion'), 5);
 });

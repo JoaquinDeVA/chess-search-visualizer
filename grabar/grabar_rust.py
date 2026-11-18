@@ -27,7 +27,7 @@ import chess_engine  # noqa: E402
 from chess_engine import _core as nucleo_real  # noqa: E402
 
 from grabar import _perft, precision_de_ficha  # noqa: E402
-from grabar_rust_hoy import escribir_js  # noqa: E402  (formato compacto)
+from grabar_rust_nucleo import escribir_js  # noqa: E402  (formato compacto)
 
 PROFUNDIDAD_MAXIMA = 64
 PIEZAS_TABLAS = 5  # las tablas de finales cubren hasta cinco piezas sin enroques

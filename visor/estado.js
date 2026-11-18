@@ -1,14 +1,14 @@
-// Estado del visor: vista, reproducción, iteración y foco, con suscripciones. Sin DOM ni GPU.
+// Estado del visor: vista, iteración y foco, con suscripciones. Sin DOM ni GPU.
 // Script clásico: window.Estado / module.exports.
 (function () {
   'use strict';
 
   const VISTAS = ['curso', 'python', 'rust', 'ampliado', 'v4', 'comparar'];
 
-  // iteraciones: número de iteraciones de la grabación (1..n). duracion_s: lo que dura la reproducción.
-  function crear({ vista = 'curso', iteraciones = 1, duracion_s = 1 } = {}) {
+  // iteraciones: número de iteraciones de la grabación (1..n)
+  function crear({ vista = 'curso', iteraciones = 1 } = {}) {
     if (!VISTAS.includes(vista)) throw new Error('vista desconocida: ' + vista);
-    const s = { vista, iteraciones, duracion_s, tiempo: 0, iteracion: iteraciones, foco: -1, reproduciendo: false };
+    const s = { vista, iteraciones, iteracion: iteraciones, foco: -1 };
     const oyentes = new Map();   // campo -> Set de funciones
 
     function emitir(campo, valor) {
@@ -29,19 +29,6 @@
         oyentes.get(campo).add(f);
         return () => oyentes.get(campo).delete(f);
       },
-      // tiempo de reproducción, acotado a [0, duracion_s]; al llegar al final se detiene
-      avanzar(dt) {
-        if (!s.reproduciendo) return;
-        const t = Math.min(s.duracion_s, s.tiempo + dt);
-        poner('tiempo', t);
-        if (t >= s.duracion_s) poner('reproduciendo', false);
-      },
-      reproducir() {
-        if (s.tiempo >= s.duracion_s) poner('tiempo', 0);
-        poner('reproduciendo', true);
-      },
-      pausar: () => poner('reproduciendo', false),
-      irA: t => poner('tiempo', Math.min(s.duracion_s, Math.max(0, t))),
       // cambiar de iteración quita el foco: era un subárbol de otra
       iteracion(k) {
         k = Math.min(s.iteraciones, Math.max(1, k));

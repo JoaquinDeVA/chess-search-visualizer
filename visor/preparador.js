@@ -4,7 +4,7 @@
 // después { vecino } con el radio por vecino de todos los nodos (la primera no lo trae).
 'use strict';
 self.window = self;   // los scripts clásicos del visor cuelgan de window
-importScripts('datos.js', 'arbol.js', 'paleta.js');
+importScripts('datos.js', 'arbol.js', 'paleta.js', 'empaquetado.js');
 
 self.onmessage = async e => {
   try {
@@ -17,7 +17,7 @@ self.onmessage = async e => {
     const peso = Arbol.pesos(c.padre, n);
     let plyMaximo = 0;
     for (let g = 0; g < n; g++) {
-      meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16 | peso[g] << 17 | vecino[g] << 24;
+      meta[g] = Empaquetado.empaquetar(c.ply[g], c.tipo[g], arbol.esLinea[g], peso[g], vecino[g]);
       color[g] = Paleta.colorNodo(c, g);
       poda[g] = arbol.podas(g);
       futiles[g] = arbol.futiles(g);

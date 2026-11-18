@@ -8,7 +8,7 @@ test('Arbol reexporta la capa de datos sin duplicarla', () => {
 });
 
 test('datos.js no depende de la disposición ni del color', () => {
-  assert.deepStrictEqual(Object.keys(D).sort(), ['abrir', 'conEval', 'fen', 'preparar', 'uci']);
+  assert.deepStrictEqual(Object.keys(D).sort(), ['abrir', 'conEval', 'fen', 'invariantes', 'preparar', 'uci']);
 });
 
 test('futiles: cuenta por nodo y 0 en grabaciones sin la columna', () => {

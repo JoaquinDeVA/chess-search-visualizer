@@ -5,7 +5,7 @@
 
   const TIPOS = { i32: Int32Array, u16: Uint16Array, u8: Uint8Array, f32: Float32Array };
 
-  // Las grabaciones grandes (grabar_rust_hoy.py) traen los nodos en binario: columnas seguidas,
+  // Las grabaciones grandes (grabar_rust_nucleo.py) traen los nodos en binario: columnas seguidas,
   // en gzip y base64. Se pasan a arrays tipados; las de siempre (JSON) se dejan como están.
   async function abrir(grabacion) {
     const nd = grabacion.nodos;
@@ -40,10 +40,28 @@
   // Si el nodo tiene evaluación: null en las de JSON, NaN en las compactas.
   const conEval = v => v !== null && v !== undefined && v === v;
 
+  // Invariantes de una grabación; devuelve la lista de avisos (vacía si todo cuadra). preparar solo los muestra:
+  // una grabación rara se sigue pudiendo ver, pero no en silencio.
+  function invariantes(grabacion) {
+    const c = grabacion.nodos, n = c.padre.length, avisos = [];
+    for (let i = 0; i < n; i++) {
+      const p = c.padre[i];
+      if (p >= i) { avisos.push('nodo ' + i + ': el padre (' + p + ') no es anterior'); break; }
+      if (p >= 0 && c.ply && c.ply[i] !== c.ply[p] + 1) { avisos.push('nodo ' + i + ': ply ' + c.ply[i] + ' no sigue al del padre'); break; }
+    }
+    let previo = -1;
+    for (const it of (grabacion.meta && grabacion.meta.iteraciones) || []) {
+      if (it.primero !== previo + 1 || it.ultimo < it.primero || it.ultimo >= n) { avisos.push('iteración ' + it.profundidad + ': rango ' + it.primero + '..' + it.ultimo + ' fuera de sitio'); break; }
+      previo = it.ultimo;
+    }
+    return avisos;
+  }
+
   // Construye la estructura derivada de una grabación.
   function preparar(grabacion) {
     const c = grabacion.nodos;
     const n = c.padre.length;
+    for (const a of invariantes(grabacion)) console.warn('grabación ' + ((grabacion.meta || {}).nombre || '?') + ': ' + a);
 
     // hijos en formato CSR: un solo buffer y vistas por nodo
     const cuenta = new Int32Array(n + 1);
@@ -132,7 +150,7 @@
     return filas.join('/') + ' ' + (blancas ? 'w' : 'b');
   }
 
-  const Datos = { abrir, uci, conEval, preparar, fen };
+  const Datos = { abrir, uci, conEval, preparar, invariantes, fen };
   if (typeof module !== 'undefined' && module.exports) module.exports = Datos;
   else window.Datos = Datos;
 })();

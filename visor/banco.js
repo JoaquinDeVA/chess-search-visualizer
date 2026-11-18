@@ -12,13 +12,13 @@
     const pos = new Float32Array(3 * n);
     for (const it of iters) pos.set(Arbol.disponer(arbol, it.primero, it.ultimo), 3 * it.primero);
     const meta = new Uint32Array(n), color = new Uint32Array(n), poda = new Float32Array(n), futiles = new Float32Array(n);
-    for (let g = 0; g < n; g++) { meta[g] = c.ply[g] | c.tipo[g] << 8 | arbol.esLinea[g] << 16; color[g] = Paleta.colorNodo(c, g); poda[g] = arbol.podas(g); futiles[g] = arbol.futiles(g); }
+    for (let g = 0; g < n; g++) { meta[g] = Empaquetado.empaquetar(c.ply[g], c.tipo[g], arbol.esLinea[g], 0); color[g] = Paleta.colorNodo(c, g); poda[g] = arbol.podas(g); futiles[g] = arbol.futiles(g); }
     const tPrep = performance.now() - t0;
 
     const render = await Render.crear(lienzo);
     render.subir({ pos, meta, color, padre: Int32Array.from(c.padre), poda, futiles });
 
-    const estado = Estado.crear({ vista: 'v4', iteraciones: iters.length, duracion_s: 1 });
+    const estado = Estado.crear({ vista: 'v4', iteraciones: iters.length });
     const camara = Camara.crear();
     const ultima = iters[iters.length - 1];
     const ajustarCamara = () => {
