@@ -22,7 +22,9 @@ Doble clic en `Demo ajedrez.html` (en la carpeta padre, `02-Jornada_Bienvenida`)
 Redirige al visor (`visor/index.html?vista=curso`).
 
 Si no se abre desde el explorador de archivos, copia el enlace `file://` que aparece
-en ese fichero y pégalo en Chrome o Firefox.
+en ese fichero y pégalo en Chrome o Firefox. Por `file://` Chrome no deja crear Workers y la preparación
+de las grabaciones se hace en el hilo principal (la página tarda más en responder al abrirla); con
+`python3 -m http.server` en `demo/` y `http://localhost:8000/visor/index.html` carga con Worker.
 
 ## Controles
 
@@ -113,6 +115,25 @@ en la consola `await window.prueba.medir(8)`. Cambia de iteración cada 120 ms y
 fase 3 del plan): 60,0 fps (el límite del monitor), 479 fotogramas, 0 por encima de 20 ms. Sin esperar al refresco, `await window.prueba.gpu(20)`
 da ≈ 13 ms de GPU por fotograma tras el recorte y las listas de podas (≈ 22 ms antes; varía con la carga del equipo). Preparación en CPU ≈ 400 ms.
 Visor completo (`index.html?vista=v4&t=final`, lienzo 1921×909, 17 nov.): en la consola, `await window.visor.medirGpu(40, true)` dibuja 40 veces la última iteración (1,14 M nodos) cambiando de foco y esperando a la GPU → 10,7 ms por fotograma (techo ≈ 93 fps); `await window.visor.medirGpu(40)`, recorriendo además las 14 iteraciones → 3,8 ms de media. Es tiempo de GPU, no fps de pantalla: el Chrome de la sesión daba ≈ 1 fps de rAF, así que los fps con rAF siguen sin medirse en el visor completo.
+
+## Fotogramas, carga y zoom (visor, 18 nov.)
+
+Medido en Chrome real, ventana delante, 60 Hz, 1756×809, **Comparar** (Rust v2.5 + Rust v4, última iteración, ≈ 453 k + 505 k nodos). Comando: `index.html?vista=comparar&t=final`, y en la consola `await window.visor.medirFotogramas({rotar:false})` (o `{rotar:true}`, arrastre de 8 px por fotograma) → % de fotogramas ≤ 17,5 ms a zoom ×3, ×1, ×0,3 y ×0,1 (cada fotograma lleva además un paso de rueda); `window.visor.medirCarga()` para la carga y `await window.visor.medirGpu(30, true)` para el tiempo de GPU de una vista. Con la ventana detrás, Chrome frena `requestAnimationFrame` y las cifras no valen.
+
+| | antes | ahora |
+|---|---|---|
+| Fotogramas ≤ 17,5 ms, sin rotar (×3 / ×1 / ×0,3 / ×0,1) | 83 / 68 / 100 / 100 % | 100 / 100 / 100 / 100 % |
+| Fotogramas ≤ 17,5 ms, rotando (×3 / ×1) | 84 / 63 % | 100 / 100 % |
+| GPU, una vista, peor caso (`medirGpu(30, true)`) | 16,2 ms a ×1 | 7,8 ms |
+| Primer pintado (FCP) en Comparar | 1228 ms | 1040 ms |
+
+Qué cambió y por qué (detalle y cifras de cada paso en `.planes/` del repo padre, no versionado aquí):
+- **Carga bajo demanda** (`carga.js`, `preparador.js`): solo se descargan las grabaciones de la vista inicial, cada una en un Worker que descomprime, dispone los nodos y los empaqueta; el hilo principal ya no se bloquea. Sin Worker (por ejemplo abriendo por `file://`) el visor hace lo mismo en el hilo principal. Al cambiar de vista se piden las que falten.
+- **Muestreo de lo tenue** (`shaders.wgsl.js`, `muestrear`): los nodos y aristas que se ven con menos de un 30 % de opacidad se dibujan con una probabilidad proporcional y la opacidad compensada; el coste era sobredibujado y mezcla, no vértices.
+- **Zoom que no atraviesa el árbol** (`camara.js`, `acercarA`): la cámara se frena a 0,3 de un nodo (rejilla hash de los nodos de la última iteración; 0,3 ms por paso de rueda). Girar y desplazar no frenan.
+- **Un cono por hijo** (`arbol.js`, `disponer`): cada rama abre su propio cono (semiapertura 2,6 rad en la raíz, mínimo 0,6) y los hijos se reparten por su casquete; el árbol ya no es un cono único, parece una masa redondeada. Distancia mediana al vecino más cercano en v4: 0,0012 → 0,87 (un nodo mide 0,18 de radio).
+- **Radio por vecino** (`arbol.js`, `radiosVecino`; `shaders.wgsl.js`, `radio`): ningún nodo se dibuja con un radio mayor que 0,45 × la distancia a su vecino más cercano. Se calcula en el Worker tras el primer pintado.
+- Pruebas: `cd visor && node --test pruebas/*.test.js`.
 
 ## Paleta y formas del visor WebGPU
 
