@@ -4,9 +4,7 @@
 (function () {
   'use strict';
 
-  // nombre → etiqueta, en el orden de la historia
-  const CATALOGO = { curso: 'Red del curso', python: 'Python', rust: 'Rust v1', ampliado: 'Rust v2.5', v4: 'Rust v4' };
-  const NOMBRES = Object.keys(CATALOGO);
+  const { CATALOGO, NOMBRES } = window.Catalogo;   // catalogo.js: nombre → { etiqueta, versión, commit, técnicas }, en el orden de la historia
   window.GRABACIONES = window.GRABACIONES || {};
 
   const pedidas = {};
@@ -64,5 +62,5 @@
     return vista === 'comparar' ? NOMBRES.slice(-2) : [CATALOGO[vista] ? vista : NOMBRES[0]];
   }
 
-  window.Carga = { CATALOGO, NOMBRES, cargar, iniciales, cargarVarias: nombres => Promise.all(nombres.map(cargar)) };
+  window.Carga = { NOMBRES, cargar, iniciales, cargarVarias: nombres => Promise.all(nombres.map(cargar)) };
 })();

@@ -22,14 +22,11 @@
   const sanEs = san => san.replace(/[NBRQK]/g, l => LETRA_ES[l]);
 
   // Casilla "e4" -> índice 0..63 con a8 = 0
-  // tipos de nodo que trae cada grabación (se calcula una vez)
-  const tiposDe = new WeakMap();
-
   const casilla = s => (8 - Number(s[1])) * 8 + (s.charCodeAt(0) - 97);
 
   const CLASES = {
     raiz: 'Posición de partida', terminal: 'Fin de partida', nula: 'Prueba de pasar el turno',
-    final: 'Final de una base de datos', quiescencia: 'Captura revisada a fondo', tabla: 'Ya vista por otro camino',
+    final: 'Final de hasta 5 piezas (tabla de finales)', quiescencia: 'Captura revisada a fondo', tabla: 'Ya vista por otro camino',
     rfp: 'Valorada de un vistazo', corta: 'Mirada menos a fondo', evaluada: 'Posición valorada',
     abierta: 'Se abre para mirar más allá',
   };
@@ -56,7 +53,9 @@
   }
   const rgb = c => 'rgb(' + c.map(x => Math.round(255 * x)).join(',') + ')';
 
-  function crearPanel(raiz, tableroEl, jugadasEl) {
+  // nombre: la grabación que muestra el panel; sus técnicas (catalogo.js) deciden las filas
+  function crearPanel(raiz, tableroEl, jugadasEl, nombre) {
+    const tecnicas = Catalogo.tecnicasDe(nombre);
     tableroEl = tableroEl || document.getElementById('tablero');
     raiz.innerHTML =
       '<h1></h1>' +
@@ -65,14 +64,9 @@
       '<div class="fila"><span>Tiempo pensando</span><b data-k="tiempo"></b></div>' +
       '<div class="reloj"><div></div></div>' +
       '<div class="fila"><span>Mira por delante</span><b data-k="prof"></b></div>' +
-      '<div class="fila"><span><i class="muestra m-quies"></i>Capturas revisadas a fondo</span><b data-k="quies"></b></div>' +
       '<div class="fila"><span><i class="muestra m-poda"></i>Jugadas descartadas</span><b data-k="podas"></b></div>' +
-      '<div class="fila sub"><span><i class="muestra m-poda-fut"></i>Saltadas sin mirar (futility)</span><b data-k="futiles"></b></div>' +
-      '<div class="fila"><span><i class="muestra m-tabla"></i>Ya vistas por otro camino</span><b data-k="tabla"></b></div>' +
-      '<div class="fila final"><span><i class="muestra m-final"></i>Finales de una base de datos</span><b data-k="finales"></b></div>' +
-      '<div class="fila nula"><span><i class="muestra m-nula"></i>Pruebas de pasar el turno</span><b data-k="nulas"></b></div>' +
-      '<div class="fila"><span><i class="muestra m-rfp"></i>Valoradas de un vistazo</span><b data-k="rfp"></b></div>' +
-      '<div class="fila"><span><i class="muestra m-corta"></i>Miradas menos a fondo</span><b data-k="cortas"></b></div>' +
+      // el resto de filas salen de las técnicas de la grabación (catalogo.js): una grabación no muestra lo que no tenía
+      tecnicas.map(t => '<div class="fila' + (t.sub ? ' sub' : '') + '"><span><i class="muestra ' + t.muestra + '"></i>' + t.fila + '</span><b data-k="' + t.clave + '"></b></div>').join('') +
       '<div class="pie" style="display:none">Sin descartar nada habría mirado <b data-k="sinpoda"></b> posiciones</div>' +
       '<div class="pie completa" data-k="completa"></div>' +
       '<div class="juega"><i class="muestra m-linea"></i><span data-k="juega"></span></div>';
@@ -127,7 +121,7 @@
         const m = grabacion.meta;
         const total = m.tiempo_real_s;
         const fin = tReal >= total;
-        titulo.textContent = m.etiqueta;
+        titulo.textContent = Catalogo.CATALOGO[m.nombre].etiqueta;
         q('eval').textContent = num(c.evaluados);
         // la referencia es el presupuesto («le daban 3 s»); la barra mide contra el mayor de los dos
         const escala = Math.max(total, m.presupuesto_s || 0);
@@ -137,25 +131,11 @@
         const interrumpida = it && it.interrumpida;
         q('prof').innerHTML = c.iteracion + (c.iteracion === 1 ? ' jugada' : ' jugadas') +
           (interrumpida ? ' <span class="aviso">(a medias)</span>' : '');
-        q('quies').textContent = num(c.quiescencia);
         q('podas').textContent = num(c.podas);
-        q('futiles').textContent = num(c.futiles);
-        q('futiles').parentNode.style.display = grabacion.nodos.futiles ? '' : 'none';   // solo las grabaciones de Rust v4 la registran
-        q('tabla').textContent = num(c.tabla);
-        q('finales').textContent = num(c.finales);
-        q('finales').parentNode.style.display = m.extras === false ? 'none' : '';   // el bot del curso no las tenía
-        q('nulas').textContent = num(c.nulas);
-        q('nulas').parentNode.style.display = m.busqueda_completa ? '' : 'none';   // solo el motor en Rust la usa
-        // RFP, LMR e IIR solo están en Rust v4: en las grabaciones sin esos nodos la fila no sale
-        if (!tiposDe.has(grabacion)) tiposDe.set(grabacion, new Set(grabacion.nodos.tipo));
-        const tipos = tiposDe.get(grabacion);
-        q('rfp').textContent = num(c.rfp);
-        q('rfp').parentNode.style.display = tipos.has(6) ? '' : 'none';
-        q('cortas').textContent = num(c.cortas);
-        q('cortas').parentNode.style.display = tipos.has(5) || tipos.has(7) ? '' : 'none';
+        for (const t of tecnicas) q(t.clave).textContent = num(c[t.clave]);
         // el árbol grabado es un trozo de la búsqueda: la completa, con todo el tiempo, va aparte
         const bc = m.busqueda_completa;
-        q('completa').innerHTML = bc ? 'Con los ' + dec(m.presupuesto_s, 0) + ' s enteros: <b>' + num(bc.nodos) +
+        q('completa').innerHTML = bc ? 'Búsqueda completa (' + dec(bc.tiempo_s, 1) + ' s): <b>' + num(bc.nodos) +
           '</b> posiciones, ' + bc.profundidad + ' jugadas' : '';
         q('completa').style.display = bc && fin ? '' : 'none';
         q('sinpoda').textContent = grande(m.sin_poda, m.sin_poda_estimado);   // más allá de 5 plies, extrapolado

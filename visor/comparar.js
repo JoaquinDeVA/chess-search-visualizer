@@ -12,7 +12,7 @@
 
   function iniciar() {
     const params = new URLSearchParams(location.search);
-    const G = window.GRABACIONES, CAT = Carga.CATALOGO;
+    const G = window.GRABACIONES, CAT = Catalogo.CATALOGO;
     const DUR = Number(params.get('dur')) > 0 ? Number(params.get('dur')) : 17.4;   // 20 s reproducidos un 15 % más rápido
     const final = params.get('t') === 'final';
     // grabaciones en el orden de la historia; la comparación empieza con las dos últimas
@@ -41,8 +41,7 @@
         prec.innerHTML =
           'Parecido a Stockfish (de 0 a 1): <b>' + dec(p.spearman, 2) + '</b><br>' +
           'Acierta la mejor jugada: <b>' + Math.round(100 * p.acierto_jugada) + ' %</b><br>' +
-          'Tarda por posición: <b>' + formatoMs(p.us_por_eval) + '</b>' +
-          (p.tiempo_con_busqueda ? ' <span class="nota">(con la búsqueda)</span>' : '');
+          (p.tiempo_con_busqueda ? 'Tiempo por posición (evaluar y buscar): ' : 'Tiempo por evaluación: ') + '<b>' + formatoMs(p.us_por_eval) + '</b>';
       }
       izq.append(panelEl, prec);
       const tabEl = document.createElement('div'); tabEl.className = 'tablero';
@@ -50,7 +49,7 @@
       const fragmento = document.createDocumentFragment();
       fragmento.append(cont, izq, tabEl, jugEl);
       const v = { nombre, grab, cont, fragmento, elementos: [cont, izq, tabEl, jugEl], ratonX: null, ratonY: null,
-        panel: crearPanel(panelEl, tabEl, jugEl), reloj: Arbol.reloj(grab, DUR), escena: null,
+        panel: crearPanel(panelEl, tabEl, jugEl, nombre), reloj: Arbol.reloj(grab, DUR), escena: null,
         fijado: -1, tFijado: 0, buscando: false, pasoLinea: -1, claveJugadas: null };
       ventanas[nombre] = v;
       return v;
@@ -74,12 +73,28 @@
     }
 
     let activas = [];
+    // colores de la ayuda: los fijos y las técnicas de lo que se está viendo (catalogo.js)
+    const leyendaEl = document.getElementById('ayuda-leyenda');
+    const filaLeyenda = (muestra, texto) => '<dt><i class="muestra ' + muestra + '"></i></dt><dd>' + texto + '</dd>';
+    function leyenda(nombres) {
+      const tec = Catalogo.tecnicasDeVarias(nombres);
+      leyendaEl.innerHTML =
+        filaLeyenda('m-eval', 'cómo ve la posición: <b class="t-negras">mejor para negras</b>, gris si está igualada, <b class="t-blancas">mejor para blancas</b>') +
+        filaLeyenda('m-abierta', 'posición sin valorar, abierta para mirar más allá') +
+        tec.filter(t => t.clave !== 'futiles').map(t => filaLeyenda(t.muestra, t.ayuda)).join('') +
+        filaLeyenda('m-fin', 'cuadrado: fin de partida (mate o tablas)') +
+        filaLeyenda('m-poda', 'triángulo gris: jugadas descartadas') +
+        tec.filter(t => t.clave === 'futiles').map(t => filaLeyenda(t.muestra, t.ayuda)).join('') +
+        filaLeyenda('m-linea', 'la línea elegida: la jugada que juega y lo que espera después');
+    }
+
     function aplicarModo() {
       document.body.classList.toggle('comparando', modo === 'comparar');
       for (const v of Object.values(ventanas)) v.elementos.forEach(e => e.remove());
       const nombres = modo === 'comparar' ? par : [modo];
       activas = nombres.map(ventana);
       activas.forEach((v, i) => colocar(v, i === 0 ? vistas.a : vistas.b));
+      leyenda(nombres);
       pedir();
       const presupuestos = activas.map(v => v.grab.meta.presupuesto_s);
       titulo.textContent = presupuestos[0] === presupuestos[1]
@@ -99,7 +114,7 @@
           const d = document.createElement('div');
           d.className = 'marca' + (j === 1 ? ' b' : '');
           d.style.left = (100 * tr / DUR) + '%';
-          d.title = v.grab.meta.etiqueta + ': empieza a mirar ' + it.profundidad + (it.profundidad === 1 ? ' jugada' : ' jugadas');
+          d.title = CAT[v.nombre].etiqueta + ': empieza a mirar ' + it.profundidad + (it.profundidad === 1 ? ' jugada' : ' jugadas');
           if (tr - ultimaConNumero > 0.025 * DUR) {
             const n = document.createElement('span');
             n.textContent = it.profundidad;
@@ -122,7 +137,7 @@
     const titulo = cabecera.querySelector('.titulo');
     const selectores = [...cabecera.querySelectorAll('select')];
     selectores.forEach((s, i) => {
-      for (const n of ORDEN) s.add(new Option(CAT[n], n));
+      for (const n of ORDEN) s.add(new Option(CAT[n].etiqueta, n));
       s.addEventListener('change', () => {
         const elegida = s.value;
         s.blur();
@@ -170,7 +185,7 @@
     const ayuda = document.getElementById('ayuda'), botonAyuda = barra.querySelector('#lt-ayuda');
     // las vistas de la ayuda salen de las grabaciones: el mismo nombre que en el panel y el selector
     document.getElementById('ayuda-vistas').innerHTML = Object.keys(vistaDe)
-      .map(k => '<dt><kbd>' + k + '</kbd></dt><dd>' + (vistaDe[k] === 'comparar' ? 'Comparar (dos a la vez)' : CAT[vistaDe[k]]) + '</dd>')
+      .map(k => '<dt><kbd>' + k + '</kbd></dt><dd>' + (vistaDe[k] === 'comparar' ? 'Comparar (dos a la vez)' : CAT[vistaDe[k]].etiqueta) + '</dd>')
       .join('');
     function verAyuda(si) {
       ayuda.hidden = !si;

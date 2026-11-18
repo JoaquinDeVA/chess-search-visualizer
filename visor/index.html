@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317181B'/%3E%3Cpath d='M16 6v8M16 14l-7 7M16 14l7 7' stroke='%23B8BDC9' stroke-width='2' fill='none'/%3E%3Ccircle cx='16' cy='6' r='3' fill='%23F5D547'/%3E%3Ccircle cx='9' cy='22' r='3' fill='%234D97FF'/%3E%3Ccircle cx='23' cy='22' r='3' fill='%23F28C38'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="estilo.css">
+<script src="catalogo.js"></script>
 <script src="carga.js"></script>
 <script>Carga.iniciales().forEach(Carga.cargar);</script>
 </head>
@@ -46,20 +47,7 @@
       </dl>
     </section>
     <section><h3>Colores del árbol</h3>
-      <dl class="leyenda">
-        <dt><i class="muestra m-eval"></i></dt><dd>cómo ve la posición: <b class="t-negras">mejor para negras</b>, gris si está igualada, <b class="t-blancas">mejor para blancas</b></dd>
-        <dt><i class="muestra m-abierta"></i></dt><dd>posición sin valorar, abierta para mirar más allá</dd>
-        <dt><i class="muestra m-quies"></i></dt><dd>capturas revisadas a fondo (quiescencia)</dd>
-        <dt><i class="muestra m-tabla"></i></dt><dd>anillo: ya vista por otro camino (tabla de transposición)</dd>
-        <dt><i class="muestra m-nula"></i></dt><dd>rombo amarillo: prueba de pasar el turno (null move)</dd>
-        <dt><i class="muestra m-rfp"></i></dt><dd>rombo violeta: valorada de un vistazo, iba tan bien o tan mal que no miró sus jugadas (RFP, reverse futility pruning)</dd>
-        <dt><i class="muestra m-corta"></i></dt><dd>mirada menos a fondo: jugada poco prometedora (LMR, late move reductions) o sin pista guardada (IIR, internal iterative reduction)</dd>
-        <dt><i class="muestra m-final"></i></dt><dd>final resuelto con una base de datos</dd>
-        <dt><i class="muestra m-fin"></i></dt><dd>cuadrado: fin de partida (mate o tablas)</dd>
-        <dt><i class="muestra m-poda"></i></dt><dd>triángulo gris: jugadas descartadas</dd>
-        <dt><i class="muestra m-poda-fut"></i></dt><dd>triángulo lila: jugadas saltadas sin mirarlas, por poco que podían aportar (futility)</dd>
-        <dt><i class="muestra m-linea"></i></dt><dd>la línea elegida: la jugada que juega y lo que espera después</dd>
-      </dl>
+      <dl class="leyenda" id="ayuda-leyenda"></dl>
     </section>
   </div>
 </div>

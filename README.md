@@ -10,7 +10,7 @@ y se detiene al llegar al final.
 La posición es la de la «partida de la Ópera» (Morphy contra el duque de Brunswick y el conde
 Isouard, París 1858), justo antes de 10.Cxb5, el sacrificio de Morphy:
 `rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10`. Es un medio juego con 43
-jugadas legales: Rust v4 llega a profundidad 16 en 3 s, así que aún queda margen para versiones futuras. Como es medio juego, las tablas de finales no cubren ningún nodo (la fila
+jugadas legales: Rust (17 nov.) llega a profundidad 16 en 3 s, así que aún queda margen para versiones futuras. Como es medio juego, las tablas de finales no cubren ningún nodo (la fila
 rosa, «Finales de una base de datos», sale a 0).
 
 ## Cómo abrirlo
@@ -28,9 +28,20 @@ de las grabaciones se hace en el hilo principal (la página tarda más en respon
 
 ## Controles
 
-Las cinco vistas sueltas son **Red del curso**, **Python**, **Rust v1**, **Rust v2.5** y **Rust v4**;
+Las cinco vistas sueltas son **Red del curso**, **Python**, **Rust 2.0**, **Rust 3.3** y **Rust (17 nov.)**;
 la sexta, **Comparar**, pone dos a la vez (al abrirla, las dos últimas versiones) (en la cabecera se eligen cuáles). Son los mismos nombres
 en la cabecera, el selector, el panel y la ayuda.
+
+Procedencia (se cita el commit del motor, no el tag: los tags v3.x apuntan todos a `63cace7`; `visor/catalogo.js` es la fuente de estos nombres y de las técnicas que muestra cada panel):
+
+| Vista | Versión | Commit |
+|---|---|---|
+| Red del curso, Python | v1.1.0 | `8b49014` |
+| Rust 2.0 | v2.0.0 | `7872011` |
+| Rust 3.3 | sin tag | `57a23aa` |
+| Rust (17 nov.) | sin tag | `968e47d` |
+
+Las pruebas de pasar el turno de las grabaciones de Rust salen de menos en el panel: cuando el hijo acierta en la tabla de transposición, el nodo se pinta como tabla (577 en Rust 2.0, 1.124 en Rust 3.3, 3.714 en Rust (17 nov.)).
 
 Barra inferior: botón ▶/❚❚, un deslizador de tiempo con una marca numerada cada vez que el motor
 empieza a mirar una jugada más allá (en Comparar, las de la vista izquierda van encima de la
@@ -73,9 +84,9 @@ dos comparten reloj, para que se vea cuál acaba antes.
 | Mayús + ← / → | salta a la marca anterior / siguiente de la barra |
 | 1 | Red del curso |
 | 2 | Python |
-| 3 | Rust v1 |
-| 4 | Rust v2.5 |
-| 5 | Rust v4 |
+| 3 | Rust 2.0 |
+| 4 | Rust 3.3 |
+| 5 | Rust (17 nov.) |
 | 6 | Comparar |
 | F | pantalla completa |
 | clic en un nodo | acerca la cámara a sus ramas y atenúa el resto |
@@ -98,17 +109,17 @@ daltonismo):
 | magenta `#D048C0` | capturas revisadas a fondo (quiescencia) |
 | anillo cian oscuro `#2A8C99` | ya vista por otro camino (tabla de transposición) |
 | rombo amarillo `#F5D547` | prueba de pasar el turno |
-| rombo violeta `#8F6BFF` | valorada de un vistazo (RFP: iba tan bien o tan mal que no miró sus jugadas; solo Rust v4) |
-| verde `#6FD08C` | mirada menos a fondo (LMR: jugada tardía buscada más corta y no hizo falta repetirla; IIR: sin jugada guardada en la tabla, un ply menos; solo Rust v4) |
+| rombo violeta `#8F6BFF` | valorada de un vistazo (RFP: iba tan bien o tan mal que no miró sus jugadas; solo Rust (17 nov.)) |
+| verde `#6FD08C` | mirada menos a fondo (LMR: jugada tardía buscada más corta y no hizo falta repetirla; IIR: sin jugada guardada en la tabla, un ply menos; solo Rust (17 nov.)) |
 | coral `#E5484D` | final resuelto con una base de datos |
 | cuadrado blanco hueso `#D8D2BF` | fin de partida (mate o tablas) |
 | triángulo invertido gris `#7A8499` | jugada descartada |
-| triángulo invertido lavanda `#C4B5FC` | jugada saltada sin mirar (futility; solo Rust v4) |
+| triángulo invertido lavanda `#C4B5FC` | jugada saltada sin mirar (futility; solo Rust (17 nov.)) |
 | arista blanca gruesa | la línea elegida: la jugada que juega y lo que espera después |
 
 Vistas por URL:
 
-- `?vista=curso` (por defecto), `?vista=python`, `?vista=rust`, `?vista=ampliado` (Rust v2.5), `?vista=v4` o `?vista=comparar`
+- `?vista=curso` (por defecto), `?vista=python`, `?vista=rust`, `?vista=ampliado` (Rust 3.3), `?vista=v4` o `?vista=comparar`
 - `&t=final` para abrir directamente en el estado final
 - `&dur=17.4` para cambiar la duración de la reproducción (en segundos; 17,4 por defecto)
 
@@ -124,12 +135,12 @@ Capas que dependen en este orden, nunca al revés: `datos.js` / `arbol.js` (deco
 Comando: servir `demo/` con `python3 -m http.server` (en `demo/`), abrir `http://localhost:8000/visor/render.html` en Chrome y ejecutar
 en la consola `await window.prueba.medir(8)`. Cambia de iteración cada 120 ms y de foco cada 200 ms. Resultado (portátil con GPU AMD,
 fase 3 del plan): 60,0 fps (el límite del monitor), 479 fotogramas, 0 por encima de 20 ms. Sin esperar al refresco, `await window.prueba.gpu(20)`
-da ≈ 13 ms de GPU por fotograma tras el recorte y las listas de podas (≈ 22 ms antes; varía con la carga del equipo). Preparación en CPU ≈ 400 ms.
+dio ≈ 13 ms de GPU por fotograma tras el recorte y las listas de podas (≈ 22 ms antes; medida de una fase anterior, no repetida: la vigente es la del visor completo, abajo). Preparación en CPU ≈ 400 ms.
 Visor completo (`index.html?vista=v4&t=final`, lienzo 1921×909, 17 nov.): en la consola, `await window.visor.medirGpu(40, true)` dibuja 40 veces la última iteración (1,14 M nodos) cambiando de foco y esperando a la GPU → 10,7 ms por fotograma (techo ≈ 93 fps); `await window.visor.medirGpu(40)`, recorriendo además las 14 iteraciones → 3,8 ms de media. Es tiempo de GPU, no fps de pantalla: el Chrome de la sesión daba ≈ 1 fps de rAF, así que los fps con rAF siguen sin medirse en el visor completo.
 
 ## Fotogramas, carga y zoom (visor, 18 nov.)
 
-Medido en Chrome real, ventana delante, 60 Hz, 1756×809, **Comparar** (Rust v2.5 + Rust v4, última iteración, ≈ 453 k + 505 k nodos). Comando: `index.html?vista=comparar&t=final`, y en la consola `await window.visor.medirFotogramas({rotar:false})` (o `{rotar:true}`, arrastre de 8 px por fotograma) → % de fotogramas ≤ 17,5 ms a zoom ×3, ×1, ×0,3 y ×0,1 (cada fotograma lleva además un paso de rueda); `window.visor.medirCarga()` para la carga y `await window.visor.medirGpu(30, true)` para el tiempo de GPU de una vista. Con la ventana detrás, Chrome frena `requestAnimationFrame` y las cifras no valen.
+Medido en Chrome real, ventana delante, 60 Hz, 1756×809, **Comparar** (Rust 3.3 + Rust (17 nov.), última iteración, ≈ 453 k + 505 k nodos). Comando: `index.html?vista=comparar&t=final`, y en la consola `await window.visor.medirFotogramas({rotar:false})` (o `{rotar:true}`, arrastre de 8 px por fotograma) → % de fotogramas ≤ 17,5 ms a zoom ×3, ×1, ×0,3 y ×0,1 (cada fotograma lleva además un paso de rueda); `window.visor.medirCarga()` para la carga y `await window.visor.medirGpu(30, true)` para el tiempo de GPU de una vista. Con la ventana detrás, Chrome frena `requestAnimationFrame` y las cifras no valen.
 
 | | antes | ahora |
 |---|---|---|
@@ -138,7 +149,7 @@ Medido en Chrome real, ventana delante, 60 Hz, 1756×809, **Comparar** (Rust v2.
 | GPU, una vista, peor caso (`medirGpu(30, true)`) | 6,35 ms | 6,6 ms (el muestreo baja los fotogramas perdidos, no el coste de GPU puro) |
 | Primer pintado (FCP) en Comparar | 1228 ms | 1076 ms |
 
-Qué cambió y por qué (detalle y cifras de cada paso en `.planes/` del repo padre, no versionado aquí):
+Qué cambió y por qué:
 - **Carga bajo demanda** (`carga.js`, `preparador.js`): solo se descargan las grabaciones de la vista inicial, cada una en un Worker que descomprime, dispone los nodos y los empaqueta; el hilo principal ya no se bloquea. Sin Worker (por ejemplo abriendo por `file://`) el visor hace lo mismo en el hilo principal. Al cambiar de vista se piden las que falten.
 - **Muestreo de lo tenue** (`shaders.wgsl.js`, `muestrear`): los nodos y aristas que se ven con menos de un 30 % de opacidad se dibujan con una probabilidad proporcional y la opacidad compensada; el coste era sobredibujado y mezcla, no vértices.
 - **Zoom que no atraviesa el árbol** (`camara.js`, `acercarA`): la cámara se frena a 0,3 de un nodo (1,1 veces el radio en los discos mayores: raíz, ply 1; rejilla hash de los nodos de la iteración mostrada; 0,3 ms por paso de rueda). Girar y desplazar no frenan.
@@ -169,27 +180,27 @@ acierta la mejor jugada el 20 %; 24 ms por posición.
 profundidad 4; 29.887 posiciones en 4,2 s. Juega `O-O-O`: no ve el sacrificio. Parecido 0,65;
 acierto 20 %; 0,11 ms por posición.
 
-**Rust v1** (motor del 25 oct., núcleo en Rust, técnicas por defecto: null move, PVS, ventanas de
+**Rust 2.0** (motor del 25 oct., núcleo en Rust, técnicas por defecto: null move, PVS, ventanas de
 aspiración, historia y jugada de la tabla): profundidad 9; 677.056 posiciones grabadas en 2,2 s y
 720.787 en la búsqueda completa (2,35 s: no empieza la profundidad 10 porque prevé que no cabe).
 Juega `Cxb5`. 3,3 µs por posición, búsqueda incluida.
 
-**Rust v2.5** (motor del 4 nov., commit `57a23aa`; en esta posición mira 2,2 veces más posiciones por segundo que Rust v1 (678.000 frente a 307.000), SEE y modelo reentrenado):
+**Rust 3.3** (motor del 4 nov., commit `57a23aa`; en esta posición mira 2,2 veces más posiciones por segundo que Rust 2.0 (678.000 frente a 307.000), SEE y modelo reentrenado):
 profundidad 9; 935.218 posiciones grabadas en 1,4 s y 1.565.505 en la búsqueda completa (2,3 s).
 Juega `Cxb5` y su línea sigue la partida (10…cxb5 11.Axb5+). Parecido 0,64; acierto 20 %; 1,5 µs por
 posición.
 
-**Rust v4** (motor de HEAD, commit `968e47d`: red `net_pst_threats_w64_both` con acumulador
+**Rust (17 nov.)** (motor de HEAD, commit `968e47d`: red `net_pst_threats_w64_both` con acumulador
 incremental, LMR, RFP, IIR y quiescencia ordenada por ganancia; tabla de transposición por posición):
 grabado con `grabar_rust_nucleo.py` sobre `motor-trazado-v5/` (copia de HEAD con el registro añadido).
 Profundidad 14; 1.141.349 posiciones grabadas en 0,95 s y, sin registro, 3.890.511 nodos en 3,24 s
 hasta la profundidad 16 (unos 1,2 millones de nodos por segundo). Juega `Cxb5` y su línea es
 `c3b5 e7b4 b3b4 f8b4 c2c3 c6b5 c4b5 e8e7 c3b4 a7a6 g5f6 g7f6 b5a4 a6a5`. La comparación de velocidad
-con Rust v2.5 de esta sección es la medida con el motor anterior: no se ha vuelto a medir.
+con Rust 3.3 de esta sección es la medida con el motor anterior: no se ha vuelto a medir.
 Parecido 0,75; acierto 25 %; 0,8 µs por posición (`datos/v4.js`, `meta.precision`). El árbol grabado llega a la
 profundidad 14 y la búsqueda completa sin registro, a la 16.
 
-En las de Rust la línea elegida se ve en el árbol hasta la jugada 5 (Rust v1 y v2.5, de 9) o la 10 (Rust v4, de 14); en las otras dos, entera. El resto lo saca de la
+En las de Rust la línea elegida se ve en el árbol hasta la jugada 5 (Rust 2.0 y v2.5, de 9) o la 10 (Rust (17 nov.), de 14); en las otras dos, entera. El resto lo saca de la
 tabla de transposición, sin volver a abrir esos nodos (comprobado con `Datos.preparar(...).esLinea`). «Sin descartar nada habría mirado» va
 aproximado («unos 197 billones de posiciones»; a partir de mil millones la cifra va en palabras):
 se cuenta exacto hasta 5 plies y se extrapola el resto.
@@ -198,7 +209,7 @@ se cuenta exacto hasta 5 plies y se extrapola el resto.
 
 Cada vista se graba con la versión del motor de su fecha, sacada del historial de
 `/path/to/chess-ai-engine` con `git archive` (sin tocar ese repositorio). Los
-grabadores usan la versión que diga `MOTOR_SRC`. Todo desde `demo-ajedrez/grabar`:
+grabadores usan la versión que diga `MOTOR_SRC`. Todo desde `demo/grabar`:
 
 ```
 PY=/path/to/chess-ai-engine/.venv/bin/python
@@ -216,7 +227,7 @@ MOTOR_SRC=/tmp/motor-22oct/src $PY grabar.py --modelo linear_pst_terms --nombre 
 MOTOR_SRC=/tmp/motor-22oct/src $PY grabar.py --modelo cnn_resnet --nombre curso --etiqueta "Red del curso" --fen "$FEN" --presupuesto 5 --quiescencia 0 --sin-extras --salida ../datos/curso.js
 ```
 
-Rust v1, motor del 25 oct. (commit `7872011`). Hace falta su núcleo real, para medir el tiempo, y
+Rust 2.0, motor del 25 oct. (commit `7872011`). Hace falta su núcleo real, para medir el tiempo, y
 `motor-trazado/`, una copia suya con el registro añadido (`rust/src/search/trazado.rs` y unas
 llamadas en `search/mod.rs` y `py.rs`; con el registro apagado busca igual que el original):
 
@@ -227,7 +238,7 @@ mkdir -p /tmp/motor-25oct && git -C $MOTOR archive 7872011 | tar -x -C /tmp/moto
 MOTOR_SRC=/tmp/motor-25oct/src $PY grabar_rust.py --nombre rust --etiqueta "Rust v1" --fen "$FEN" --presupuesto 5 --nodos 2000000 --salida ../datos/rust.js
 ```
 
-Rust v2.5 (commit `57a23aa`) y Rust v4 (commit `968e47d`). El motor ya no tiene búsqueda en
+Rust 3.3 (commit `57a23aa`) y Rust (17 nov.) (commit `968e47d`). El motor ya no tiene búsqueda en
 Python: `motor-trazado-v2.5/` y `motor-trazado-v5/` son copias del núcleo de esos commits con el
 registro añadido (`rust/src/search/trazado.rs`, unas llamadas en `search/node.rs` y el binario
 `rust/src/bin/trazar.rs`, que busca como `go movetime`). La de v4 lleva el `.cargo/config.toml` del
