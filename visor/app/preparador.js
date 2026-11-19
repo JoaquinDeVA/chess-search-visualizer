@@ -4,12 +4,12 @@
 // después { vecino } con el radio por vecino de todos los nodos (la primera no lo trae).
 'use strict';
 self.window = self;   // los scripts clásicos del visor cuelgan de window
-importScripts('datos.js', 'layout.js', 'reloj.js', 'descripcion.js', 'arbol.js', 'paleta.js', 'empaquetado.js');
+importScripts('../modelo/datos.js', '../modelo/layout.js', '../modelo/reloj.js', '../modelo/descripcion.js', '../modelo/arbol.js', '../render/paleta.js', '../modelo/empaquetado.js');
 
 self.onmessage = async e => {
   try {
     const nombre = e.data.nombre;
-    importScripts('../datos/' + nombre + '.js');
+    importScripts('../../datos/' + nombre + '.js');
     const grab = await Arbol.abrir(self.GRABACIONES[nombre]);
     const c = grab.nodos, arbol = Arbol.preparar(grab), n = arbol.n;
     const { pos, vecino, completar } = Arbol.disponerTodo(arbol, grab.meta.iteraciones, n, true);

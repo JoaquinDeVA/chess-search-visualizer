@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const D = require('../datos.js');
-const A = require('../arbol.js');
+const D = require('../modelo/datos.js');
+const A = require('../modelo/arbol.js');
 
 test('Arbol reexporta la capa de datos sin duplicarla', () => {
   for (const f of ['abrir', 'uci', 'conEval', 'preparar', 'fen']) assert.strictEqual(A[f], D[f]);

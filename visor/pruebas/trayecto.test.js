@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const T = require('../trayecto.js');
+const T = require('../camara/trayecto.js');
 
 const cam = () => ({ objetivo: [0, 0, 0], dist: 10, yaw: 0, pitch: 0.4 });
 const info = { centro: [10, 0, 0], radio: 20, raiz: [0, 0, 0], finLinea: [5, 5, 5] };

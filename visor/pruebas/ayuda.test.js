@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const Catalogo = require('../catalogo.js');
-const A = require('../ayuda.js');
+const Catalogo = require('../app/catalogo.js');
+const A = require('../interfaz/ayuda.js');
 
 test('htmlVistas: una fila por tecla, con el nombre de la grabación y «Comparar»', () => {
   const h = A.htmlVistas({ '1': 'curso', '6': 'comparar' }, Catalogo.CATALOGO);

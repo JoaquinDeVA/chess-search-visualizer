@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const P = require('../paleta.js');
+const P = require('../render/paleta.js');
 
 test('colorEval', () => {
   const cerca = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < 1e-6);
@@ -31,7 +31,7 @@ test('colorNodo con contexto: estira la evaluación y atenúa con la profundidad
   const ctx = { semiancho: 0.05, plyMaximo: 5 };
   const sin = P.colorNodo(c, 0), con = P.colorNodo(c, 0, ctx);
   assert.notStrictEqual(sin, con);   // 0,55 con ±0,05 llega al azul pleno
-  assert.strictEqual(con & 255, Math.round(0x4D * (1 - 0.55 * 1 / 5)));
+  assert.strictEqual(con & 255, Math.round(0x4D * (1 - 0.70 * 1 / 5)));
   const hondo = P.colorNodo(c, 1, ctx);
   assert.ok((hondo & 255) < (con & 255));   // más profundo, más oscuro
   assert.ok((P.colorNodo(c, 3, ctx) & 255) < 0xD8);   // los terminales también se atenúan

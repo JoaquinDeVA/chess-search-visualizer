@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const B = require('../barra.js');
+const B = require('../interfaz/barra.js');
 
 const grab = (t, profundidades) => ({
   meta: { iteraciones: profundidades.map((p, i) => ({ profundidad: p, primero: i })) },
@@ -29,4 +29,5 @@ test('ordenadas: los instantes de las marcas, de menor a mayor', () => {
 test('htmlBarra trae el deslizador y el botón de ayuda', () => {
   assert.match(B.htmlBarra(), /id="lt-barra"/);
   assert.match(B.htmlBarra(), /id="lt-ayuda"/);
+  assert.match(B.htmlBarra(), /id="lt-mitad"/);
 });

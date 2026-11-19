@@ -31,8 +31,11 @@
     const omega = new Float64Array(m);
     eje[1] = -1; omega[0] = OMEGA0;
     for (let i = 0; i < m; i++) {
-      const hs = arbol.hijos(primero + i);
+      let hs = arbol.hijos(primero + i);
       const n = hs.length;
+      // el hijo mayor continúa el eje (sin desviarse) y los demás se reparten por la corona de alrededor: así el
+      // tronco no se curva y la desviación no se acumula ply a ply (antes, el primer hijo se desviaba siempre igual)
+      if (n > 1) hs = Array.from(hs).sort((a, b) => hojas[b - primero] - hojas[a - primero] || a - b);
       if (n === 0) continue;
       const ax = eje[3 * i], ay = eje[3 * i + 1], az = eje[3 * i + 2];
       // base (u, v) perpendicular al eje
@@ -43,7 +46,7 @@
       let acum = 0, k = 0;
       for (const j of hs) {
         const jj = j - primero, parte = hojas[jj] / hojas[i];
-        const theta = n === 1 ? 0 : omega[i] * Math.sqrt(acum + parte / 2), phi = AUREO * k++;
+        const theta = k === 0 ? 0 : omega[i] * Math.sqrt(acum + parte / 2), phi = AUREO * k++;
         acum += parte;
         const ct = Math.cos(theta), st = Math.sin(theta), a = st * Math.cos(phi), b = st * Math.sin(phi);
         const dx = ax * ct + ux * a + vx * b, dy = ay * ct + uy * a + vy * b, dz = az * ct + uz * a + vz * b;

@@ -1,11 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const E = require('../empaquetado.js');
-const D = require('../datos.js');
+const E = require('../modelo/empaquetado.js');
+const D = require('../modelo/datos.js');
 
 global.window = {};
-require('../render.js');
-require('../shaders.wgsl.js');
+require('../render/render.js');
+require('../render/shaders.wgsl.js');
 const { FLOATS_U } = global.window.Render;
 const { WGSL } = global.window.Shaders;
 
@@ -44,7 +44,7 @@ test('el WGSL lee meta con los mismos desplazamientos y anchuras', () => {
 
 test('el struct U del WGSL suma los floats que reserva render.js', () => {
   const cuerpo = WGSL.match(/struct U \{([^}]*)\}/)[1];
-  const tam = { mat4x4f: 16, vec2f: 2, f32: 1 };
+  const tam = { mat4x4f: 16, vec2f: 2, vec4f: 4, f32: 1 };
   let suma = 0;
   for (const linea of cuerpo.split('\n')) {
     const t = linea.match(/^\s*\w+:\s*(\w+),/);

@@ -126,7 +126,7 @@
       });
     });
 
-    let finReal = 1, tRepro = final ? DUR : 0, pausa = true, tour = false, lineaOn = true, arrastrando = false;
+    let finReal = 1, tRepro = final ? DUR : 0, pausa = true, tour = false, lineaOn = true, mitadOn = false, arrastrando = false;
     let marcas = [], plyMax = 1;
     let ultimo = performance.now(), pendiente = false, seguia = false;   // bucle de dibujo
 
@@ -224,6 +224,11 @@
       v.escena.nodoBajoRaton(v.ratonX, v.ratonY).then(g => { v.buscando = false; if (v.ratonX !== null && g !== v.fijado) { v.fijado = g; pedir(); } });
     }
 
+    // ---- modo mitad: botón o tecla M
+    const botonMitad = barra.querySelector('#lt-mitad');
+    function alternarMitad() { mitadOn = !mitadOn; botonMitad.setAttribute('aria-pressed', mitadOn); pedir(); }
+    botonMitad.addEventListener('click', () => { alternarMitad(); botonMitad.blur(); });
+
     // ---- teclado
     document.addEventListener('keydown', e => {
       const a = Teclado.accionDeTecla(e, vistaDe);
@@ -238,6 +243,7 @@
           break;
         case 'camara': tour = !tour; break;
         case 'linea': lineaOn = !lineaOn; break;
+        case 'mitad': alternarMitad(); break;
         case 'casa': tour = false; activas.forEach(v => v.escena.irACasa()); break;
         case 'pantalla':
           if (document.fullscreenElement) document.exitFullscreen();
@@ -277,6 +283,7 @@
         const fin = tReal >= total;
         v.escena.mostrarHasta(hasta);
         v.escena.iluminarLinea(fin && lineaOn);
+        v.escena.modoMitad(mitadOn);
         v.panel.pintar(v.grab, Arbol.contadores(v.grab, hasta), tReal);
         señalar(v, ahora);
         jugadas(v, fin);

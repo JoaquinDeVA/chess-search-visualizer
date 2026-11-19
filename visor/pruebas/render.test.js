@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 global.window = {};
-require('../render.js');
+require('../render/render.js');
 const { cota, instancias } = global.window.Render;
 
 test('cota: primer índice con valor >= x en una lista ordenada', () => {

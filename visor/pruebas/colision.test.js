@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const Colision = require('../colision.js');
+const Colision = require('../camara/colision.js');
 
 const P = new Float32Array([0, 0, 10]);   // un nodo en el eje z
 

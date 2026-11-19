@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
-global.Paleta = require('../paleta.js');
-const F = require('../formato.js');
+global.Paleta = require('../render/paleta.js');
+const F = require('../interfaz/formato.js');
 
 test('num y dec usan el formato español', () => {
   assert.strictEqual(F.num(1234567), '1.234.567');

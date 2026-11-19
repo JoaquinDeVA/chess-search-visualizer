@@ -26,7 +26,7 @@
   // Contexto de color de una grabación: la evaluación se estira al rango que ocupa (percentiles 5–95 de los nodos
   // valorados, sin quiescencia, que ya tienen su color) y la luminosidad baja con la profundidad. Sin él, colorNodo
   // usa la escala absoluta 0..1 y no atenúa.
-  const LUZ_MINIMA = 0.45;   // luminosidad de los nodos más profundos (los de la raíz llevan 1)
+  const LUZ_MINIMA = 0.30;   // luminosidad de los nodos más profundos (los de la raíz llevan 1)
   const SEMIANCHO_MINIMO = 0.05;   // una grabación casi plana no se estira más allá de ±0,05 alrededor de 0,5
   const conEval = v => v !== null && v !== undefined && v === v;   // las grabaciones JSON usan null; las compactas, NaN
   function contexto(c, n) {

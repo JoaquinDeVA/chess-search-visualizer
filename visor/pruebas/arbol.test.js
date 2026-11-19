@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const A = require('../arbol.js');
+const A = require('../modelo/arbol.js');
 
 // Sintética de 7 nodos, dos iteraciones. Nodo 2 = quiescencia, 3 = tabla, 6 = terminal.
 //  it.1: 0 -> 1(e2a)

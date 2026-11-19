@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const T = require('../teclado.js');
+const T = require('../interfaz/teclado.js');
 
 const VISTAS = { '1': 'curso', '5': 'v4', '6': 'comparar' };
 const tecla = (key, extra = {}) => T.accionDeTecla({ key, shiftKey: false, repeat: false, ...extra }, VISTAS);
@@ -29,6 +29,7 @@ test('los números eligen vista y el resto de teclas se ignoran', () => {
 test('exploración: cámara, línea, subir, ayuda, escape y pantalla completa', () => {
   assert.strictEqual(tecla('c').accion, 'camara');
   assert.strictEqual(tecla('L').accion, 'linea');
+  assert.strictEqual(tecla('M').accion, 'mitad');
   assert.strictEqual(tecla('Home').accion, 'casa');
   assert.strictEqual(tecla('0').accion, 'casa');
   assert.strictEqual(tecla('f').accion, 'pantalla');

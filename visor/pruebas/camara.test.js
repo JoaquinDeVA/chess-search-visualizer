@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const Camara = require('../camara.js');
+const Camara = require('../camara/camara.js');
 
 test('el objetivo se proyecta al centro y por delante', () => {
   const c = Camara.crear({ aspecto: 1.5 });

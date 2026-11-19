@@ -8,16 +8,16 @@ const lienzo = () => ({
 });
 global.window = { addEventListener() {} };
 global.document = { createElement: lienzo };
-global.Arbol = require('../arbol.js');
-global.Camara = require('../camara.js');
-global.Estado = require('../estado.js');
-global.Paleta = require('../paleta.js');
-global.Empaquetado = require('../empaquetado.js');
-global.Trayecto = require('../trayecto.js');
-global.Esqueleto = require('../esqueleto.js');
-global.Foco = require('../foco.js');
+global.Arbol = require('../modelo/arbol.js');
+global.Camara = require('../camara/camara.js');
+global.Estado = require('../modelo/estado.js');
+global.Paleta = require('../render/paleta.js');
+global.Empaquetado = require('../modelo/empaquetado.js');
+global.Trayecto = require('../camara/trayecto.js');
+global.Esqueleto = require('../modelo/esqueleto.js');
+global.Foco = require('../modelo/foco.js');
 global.Render = { crear: () => new Promise(() => {}) };   // la GPU nunca llega
-require('../escena.js');
+require('../app/escena.js');
 const { crearEscena } = global.window;
 
 // 0 -> 1 -> 2 (línea elegida e2e4 e7e5); 0 -> 3. Una sola iteración.

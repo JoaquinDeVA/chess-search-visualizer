@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const C = require('../catalogo.js');
+const C = require('../app/catalogo.js');
 
 const textos = nombre => C.tecnicasDe(nombre).map(t => t.fila + ' ' + t.ayuda).join(' ');
 

@@ -17,6 +17,7 @@ struct U {
   dpr: f32,          // píxeles del lienzo por píxel CSS: los tamaños fijos en píxeles se multiplican por él
   umbral: f32,       // peso mínimo (2·log2 del subárbol) para dibujar un nodo; 0, todos. La línea elegida siempre se dibuja
   umbralFuera: f32,  // lo mismo para los nodos fuera del subárbol enfocado
+  plano: vec4f,      // (n, d): no se dibuja lo que queda detrás, n·p > d (modo mitad); n = 0, sin corte
 };
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var<storage, read> pos: array<f32>;       // x,y,z por nodo global
@@ -43,8 +44,9 @@ fn peso(i: u32) -> f32 { return f32((datosNodo[i] >> 17u) & 63u); }
 // Esqueleto: de lejos solo se dibujan los nodos cuyo subárbol pesa al menos el umbral (los padres pesan más que sus
 // hijos, así que lo dibujado sigue conectado); la línea elegida y las iteraciones pequeñas (umbral 0) se dibujan enteras.
 fn umbralDe(i: u32) -> f32 { return select(u.umbral, u.umbralFuera, apagado(i)); }
+fn detras(i: u32) -> bool { return dot(u.plano.xyz, punto(i)) > u.plano.w && dot(u.plano.xyz, u.plano.xyz) > 0.0; }
 fn oculto(i: u32) -> bool {
-  return f32(i) >= u.visibles || f32(datosNodo[i] & 255u) > u.plyMax || (!esLinea(i) && peso(i) < umbralDe(i));
+  return detras(i) || f32(i) >= u.visibles || f32(datosNodo[i] & 255u) > u.plyMax || (!esLinea(i) && peso(i) < umbralDe(i));
 }
 fn apagado(i: u32) -> bool { return u.foco0 >= 0.0 && (f32(i) < u.foco0 || f32(i) >= u.foco1); }
 // Los nodos del esqueleto no se funden con el fondo: opacidad mínima que crece con su peso sobre el umbral.
@@ -189,10 +191,10 @@ struct SalidaLinea { @builtin(position) p: vec4f, @location(0) c: vec4f, @locati
   o.p = select(cb, ca, v == 0u);
   let wv = select(cb.w, ca.w, v == 0u);
   // jerarquía de lejos: las aristas cercanas a la raíz mandan y las profundas (millones) quedan de fondo
-  var a = max(0.93 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11), 0.8 * realce(i)) * cercania(wv);
+  var a = max(0.93 * jerarquia(datosNodo[i] & 255u, cb.w, 0.11), 0.3 * realce(i)) * cercania(wv);
   if (!esLinea(i) && !(u.foco0 >= 0.0 && !apagado(i))) { a = muestrear(i, a); }
   if (a <= 0.0) { o.p = FUERA; return o; }
-  o.c = vec4f(atenuar(vec3f(0.5, 0.54, 0.62), i), a * u.fundido);
+  o.c = vec4f(atenuar(vec3f(0.36, 0.40, 0.49), i), a * u.fundido);
   return o;
 }
 

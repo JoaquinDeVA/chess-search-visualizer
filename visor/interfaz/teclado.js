@@ -12,6 +12,7 @@
     if (vistaDe[k]) return { accion: 'vista', vista: vistaDe[k] };
     if (k === 'c' || k === 'C') return { accion: 'camara' };
     if (k === 'l' || k === 'L') return { accion: 'linea' };
+    if (k === 'm' || k === 'M') return { accion: 'mitad' };
     if (k === 'Home' || k === '0') return { accion: 'casa' };
     if (k === 'f' || k === 'F') return { accion: 'pantalla' };
     // con mayúsculas, al comienzo de la iteración anterior o de la siguiente

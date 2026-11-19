@@ -31,7 +31,7 @@
   // GRABACIONES[nombre] y su empaquetado por nodo en GRABACIONES[nombre].prep.
   function conWorker(nombre) {
     return new Promise((ok, mal) => {
-      const w = new Worker('preparador.js');
+      const w = new Worker('app/preparador.js');
       let vecinoListo;
       w.onmessage = e => {
         if (e.data.vecino) { w.terminate(); vecinoListo(e.data.vecino); return; }

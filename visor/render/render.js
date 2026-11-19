@@ -6,7 +6,7 @@
 
   const FONDO = { r: 0.090, g: 0.094, b: 0.106, a: 1 };   // gris carbón #17181B, igual que el shader
   const PX_MIN = 2;     // diámetro mínimo de un nodo: que no desaparezca de lejos
-  const FLOATS_U = 28;  // vp (16) + 12 escalares; el struct U de shaders.wgsl.js tiene que sumar lo mismo (pruebas/empaquetado.test.js)
+  const FLOATS_U = 32;  // vp (16) + 12 escalares + plano (4); el struct U de shaders.wgsl.js tiene que sumar lo mismo (pruebas/empaquetado.test.js)
   const ALPHA = {
     color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha', operation: 'add' },
     alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
@@ -110,11 +110,13 @@
     function subirMeta(meta) { if (buffers) gpu.queue.writeBuffer(buffers.meta, 0, meta); }
 
     // e = { vp, primero, cuenta (nodos de la iteración), visibles, plyMax, foco0, foco1, fundido, corte, linea (false: sin la línea elegida),
-    //       umbral (peso mínimo de un nodo para dibujarlo; 0 = todos), umbralFuera (lo mismo para los nodos fuera del foco) }
+    //       umbral (peso mínimo de un nodo para dibujarlo; 0 = todos), umbralFuera (lo mismo para los nodos fuera del foco),
+    //       plano ([nx, ny, nz, d]: no se dibuja lo que cumple n·p > d; [0, 0, 0, 0], todo) }
     function escribirUniformes(e) {
       datosU.set(e.vp, 0);
       const dpr = lienzo.width / Math.max(1, lienzo.clientWidth);   // los tamaños en píxeles de los shaders se escalan con él
       datosU.set([lienzo.width, lienzo.height, e.visibles, e.plyMax, e.foco0, e.foco1, e.fundido, PX_MIN * dpr, e.corte === undefined ? 1e9 : e.corte, dpr, e.umbral || 0, e.umbralFuera || 0], 16);
+      datosU.set(e.plano || [0, 0, 0, 0], 28);
       gpu.queue.writeBuffer(uniformes, 0, datosU);
     }
     const aDibujar = e => Math.max(0, Math.min(e.cuenta, e.visibles - e.primero));

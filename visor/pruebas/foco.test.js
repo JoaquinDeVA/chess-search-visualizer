@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const F = require('../foco.js');
+const F = require('../modelo/foco.js');
 
 // árbol en profundidad: 0 -> {1 -> {2, 3}, 4 -> {5}}
 const padre = [-1, 0, 1, 1, 0, 4], ply = [0, 1, 2, 2, 1, 2];

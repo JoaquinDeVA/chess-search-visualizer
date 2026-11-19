@@ -142,6 +142,8 @@ body.comparando .jugadas { width: 208px; max-height: 26vh; font-size: 13px; }
 #lt-boton { width: 52px; background: var(--control); color: var(--fondo); font-size: 20px; }
 #lt-ayuda { padding: 0 14px; background: transparent; color: var(--texto); border-color: var(--pista); display: flex; align-items: center; gap: 8px; }
 #lt-ayuda:hover, #lt-ayuda[aria-expanded="true"] { background: var(--pista); }
+#lt-mitad { padding: 0 14px; background: transparent; color: var(--texto); border-color: var(--pista); }
+#lt-mitad:hover, #lt-mitad[aria-pressed="true"] { background: var(--pista); }
 #lt-ayuda .signo {
   width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: var(--control); color: var(--fondo); font-size: 15px;

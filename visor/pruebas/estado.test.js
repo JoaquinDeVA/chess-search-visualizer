@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const Estado = require('../estado.js');
+const Estado = require('../modelo/estado.js');
 
 const nuevo = () => Estado.crear({ vista: 'v4', iteraciones: 5 });
 
@@ -42,6 +42,6 @@ test('cancelar la suscripción deja de avisar', () => {
 });
 
 test('estado.js no toca DOM ni GPU', () => {
-  const src = require('node:fs').readFileSync(require.resolve('../estado.js'), 'utf8');
+  const src = require('node:fs').readFileSync(require.resolve('../modelo/estado.js'), 'utf8');
   assert.doesNotMatch(src, /document|window\.(?!Estado)|navigator|THREE/);
 });

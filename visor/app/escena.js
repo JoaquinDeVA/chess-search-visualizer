@@ -54,6 +54,7 @@
       if (!umbrales.has(r.primero)) umbrales.set(r.primero, Arbol.umbralPeso(meta, r.primero, r.ultimo + 1, OBJETIVO_ESQUELETO));
       return umbrales.get(r.primero);
     };
+    let mitadOn = false;      // modo mitad: solo se dibuja lo que queda delante del plano que corta el árbol por su centro
     let umbralFoco = 0;       // umbral del subárbol enfocado (con sus nodos como total)
     let distRef = 1;          // distancia de la cámara a la que el umbral es el completo: la del último encuadre
 
@@ -144,11 +145,20 @@
       camara.acercarA(Math.exp(px * 0.001), (e.clientX - r.left) / Math.max(1, r.width), (e.clientY - r.top) / Math.max(1, r.height)); tocada = true; vuelo = null; e.preventDefault();
     }, { passive: false });
 
+    // Plano perpendicular a la mirada de la cámara que pasa por el centro del árbol: (nx, ny, nz, d) con nx·x + ny·y + nz·z > d
+    // en lo que queda detrás. Se recalcula en cada fotograma, así que sigue a la cámara al girar.
+    function planoMitad() {
+      const o = camara.posicion(), t = camara.objetivo;
+      const d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
+      const n = d.map(v => v / l), q = info.centro;
+      return [n[0], n[1], n[2], n[0] * q[0] + n[1] * q[1] + n[2] * q[2]];
+    }
+
     function uniformes() {
       const r = rango(), z = Esqueleto.zoomUmbral(camara.dist, distRef), foco = estado.get('foco');
       const completo = umbralIter(r);
       return { vp: camara.matriz(), primero: r.primero, cuenta: r.ultimo - r.primero + 1, visibles, plyMax: plyFiltro,
-               foco0: foco, foco1: focoFin, fundido, corte: camara.corte(), linea: lineaOn,
+               foco0: foco, foco1: focoFin, fundido, corte: camara.corte(), linea: lineaOn, plano: mitadOn ? planoMitad() : [0, 0, 0, 0],
                umbral: (foco >= 0 ? umbralFoco : completo) * z, umbralFuera: completo * z };
     }
 
@@ -180,6 +190,9 @@
 
       // Solo se dibuja hasta el ply dado (255: todo).
       filtrar(ply) { plyFiltro = ply; },
+
+      // Mitad: no se dibuja lo que queda detrás del plano que corta el árbol por su centro, perpendicular a la cámara.
+      modoMitad(activo) { mitadOn = !!activo; },
 
       iluminarLinea(activo) { lineaOn = !!activo && lineaNodos.length > 0; },
 

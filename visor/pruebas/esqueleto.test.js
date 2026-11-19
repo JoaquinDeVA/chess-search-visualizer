@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const E = require('../esqueleto.js');
+const E = require('../modelo/esqueleto.js');
 
 test('zoomUmbral: 1 a la distancia de referencia, 0 a una décima, y no pasa de ahí', () => {
   assert.strictEqual(E.zoomUmbral(100, 100), 1);
@@ -32,7 +32,7 @@ test('obstaculosDelEsqueleto: con umbral 0 son todos los nodos; con umbral, solo
   const meta = Uint32Array.from([0, 0, 0]);
   const todos = E.obstaculosDelEsqueleto(pos, meta, { primero: 0, ultimo: 2 }, 0);
   assert.strictEqual(todos.length, 9);
-  const Empaquetado = require('../empaquetado.js');
+  const Empaquetado = require('../modelo/empaquetado.js');
   const m = [5, 20, 40].map(p => Empaquetado.empaquetar(1, 0, 0, p));
   const algunos = E.obstaculosDelEsqueleto(pos, Uint32Array.from(m), { primero: 0, ultimo: 2 }, 30);   // mínimo 15
   assert.deepStrictEqual(Array.from(algunos), [1, 1, 1, 2, 2, 2]);

@@ -8,6 +8,7 @@
       '<div id="lt-pista"><input type="range" id="lt-barra" min="0" max="1000" step="1" value="0"><div id="lt-marcas"></div></div>' +
       '<span id="lt-tiempo"></span>' +
       '<label id="lt-plies" title="Oculta los nodos más profundos">Ver hasta la jugada <input type="range" id="lt-ply" min="1" step="1"><b></b></label>' +
+      '<button type="button" id="lt-mitad" title="Solo la mitad del árbol que queda hacia ti (M)" aria-pressed="false">Mitad</button>' +
       '<button type="button" id="lt-ayuda" title="Teclas y colores (H)" aria-controls="ayuda" aria-expanded="false"><span class="signo">?</span>Ayuda</button>';
   }
 
