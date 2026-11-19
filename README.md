@@ -32,7 +32,7 @@ Las cinco vistas sueltas son **Red del curso**, **Python**, **Rust 2.0**, **Rust
 la sexta, **Comparar**, pone dos a la vez (al abrirla, las dos últimas versiones) (en la cabecera se eligen cuáles). Son los mismos nombres
 en la cabecera, el selector, el panel y la ayuda.
 
-Procedencia (se cita el commit del motor, no el tag: los tags v3.x apuntan todos a `63cace7`; `visor/catalogo.js` es la fuente de estos nombres y de las técnicas que muestra cada panel):
+Procedencia (se cita el commit del motor, no el tag: los tags v3.x apuntan todos a `63cace7`; `visor/app/catalogo.js` es la fuente de estos nombres y de las técnicas que muestra cada panel):
 
 | Vista | Versión | Commit |
 |---|---|---|
@@ -125,10 +125,10 @@ Vistas por URL:
 
 ## Arquitectura del visor
 
-Capas que dependen en este orden, nunca al revés: `datos.js`, `layout.js`, `reloj.js`, `descripcion.js` (decodifican y validan las grabaciones, disponen el árbol, reparten el tiempo, describen un nodo; `arbol.js` es la fachada que los junta) y `empaquetado.js` → `estado.js` (vista, iteración, foco, suscripciones; sin DOM ni GPU) → `colision.js`, `camara.js`, `paleta.js`, `shaders.wgsl.js`, `render.js` (WebGPU en bruto; el único que toca la GPU) → `trayecto.js`, `esqueleto.js`, `foco.js` (funciones puras de vuelo, esqueleto y foco) → `escena.js` (une lienzo, render, cámara y estado de una grabación) → `formato.js`, `tablero.js`, `panel.js`, `teclado.js`, `barra.js`, `ayuda.js`, `bench.js`, `comparar.js`, `index.html` (UI: panel, barra, ayuda, teclas, medidas). `catalogo.js` y `carga.js` van antes de todo. Scripts clásicos, sin módulos ni three.js; `preparador.js` (Worker) carga `datos`, `layout`, `reloj`, `descripcion` y `arbol` con `importScripts`. Sin WebGPU el visor muestra un aviso legible. `visor/render.html` + `banco.js` es el banco de medida del render y carga solo hasta `render.js` (sin escena ni UI).
+Capas que dependen en este orden, nunca al revés: `modelo/datos.js`, `modelo/layout.js`, `modelo/reloj.js`, `modelo/descripcion.js` (decodifican y validan las grabaciones, disponen el árbol, reparten el tiempo, describen un nodo; `modelo/arbol.js` es la fachada que los junta) y `modelo/empaquetado.js` → `modelo/estado.js` (vista, iteración, foco, suscripciones; sin DOM ni GPU) → `camara/colision.js`, `camara/camara.js`, `render/paleta.js`, `render/shaders.wgsl.js`, `render/render.js` (WebGPU en bruto; el único que toca la GPU) → `camara/trayecto.js`, `modelo/esqueleto.js`, `modelo/foco.js` (funciones puras de vuelo, esqueleto y foco) → `app/escena.js` (une lienzo, render, cámara y estado de una grabación) → `interfaz/formato.js`, `interfaz/tablero.js`, `interfaz/panel.js`, `interfaz/teclado.js`, `interfaz/barra.js`, `interfaz/ayuda.js`, `medidas/bench.js`, `app/comparar.js`, `index.html` (UI: panel, barra, ayuda, teclas, medidas). `app/catalogo.js` y `app/carga.js` van antes de todo. Scripts clásicos, sin módulos ni three.js; `app/preparador.js` (Worker) carga `datos`, `layout`, `reloj`, `descripcion` y `arbol` con `importScripts`. Sin WebGPU el visor muestra un aviso legible. `visor/render.html` + `medidas/banco.js` es el banco de medida del render y carga solo hasta `render/render.js` (sin escena ni UI).
 
 ## Render bajo demanda y recorte (visor WebGPU)
-`comparar.js` (y el banco `visor/banco.js`) solo dibuja cuando cambia algo (cámara, iteración, foco o fundido); en reposo no pide fotogramas y el HUD pone «en reposo». `camara.corte()` recorta en el shader lo que queda detrás del objetivo al acercarse (grosor proporcional a `dist/dist0`). Las podas y la línea elegida se dibujan desde listas ordenadas de los nodos afectados (`render.js`, `subir`), no sobre los 1,14 M. Medido en Chrome con `prueba.gpu(10)`: la espera por fotograma es ≈ 28 ms con el pase vacío y el dibujo suma ≈ 10 ms (aristas 6, nodos 4,5); el recorte ahorra 0–3 ms, no más.
+`app/comparar.js` (y el banco `visor/medidas/banco.js`) solo dibuja cuando cambia algo (cámara, iteración, foco o fundido); en reposo no pide fotogramas y el HUD pone «en reposo». `camara.corte()` recorta en el shader lo que queda detrás del objetivo al acercarse (grosor proporcional a `dist/dist0`). Las podas y la línea elegida se dibujan desde listas ordenadas de los nodos afectados (`render/render.js`, `subir`), no sobre los 1,14 M. Medido en Chrome con `prueba.gpu(10)`: la espera por fotograma es ≈ 28 ms con el pase vacío y el dibujo suma ≈ 10 ms (aristas 6, nodos 4,5); el recorte ahorra 0–3 ms, no más.
 
 ## Rendimiento medido (v4, 1,14 M nodos)
 
@@ -150,13 +150,13 @@ Medido en Chrome real, ventana delante, 60 Hz, 1756×809, **Comparar** (Rust 3.3
 | Primer pintado (FCP) en Comparar | 1228 ms | 1076 ms |
 
 Qué cambió y por qué:
-- **Carga bajo demanda** (`carga.js`, `preparador.js`): solo se descargan las grabaciones de la vista inicial, cada una en un Worker que descomprime, dispone los nodos y los empaqueta; el hilo principal ya no se bloquea. Sin Worker (por ejemplo abriendo por `file://`) el visor hace lo mismo en el hilo principal. Al cambiar de vista se piden las que falten.
-- **Muestreo de lo tenue** (`shaders.wgsl.js`, `muestrear`): los nodos y aristas que se ven con menos de un 30 % de opacidad se dibujan con una probabilidad proporcional y la opacidad compensada; el coste era sobredibujado y mezcla, no vértices.
-- **Zoom que no atraviesa el árbol** (`colision.js`, usado por `acercarA` de `camara.js`): la cámara se frena a 0,3 de un nodo (1,1 veces el radio en los discos mayores: raíz, ply 1; rejilla hash de los nodos de la iteración mostrada; 0,3 ms por paso de rueda). Girar y desplazar no frenan.
-- **Nodos pegados a la cámara** (`shaders.wgsl.js`, `cercania`): nodos y aristas a menos de 0,9 de profundidad se desvanecen y por debajo de 0,3 no se dibujan, para que de cerca no tapen la escena.
-- **Recorrido automático** (tecla C, `escena.js`, `recorrido`): recalibrado para el árbol en conos (encuadres a 1,5 del radio y tramo final a 25–70 unidades).
-- **Un cono por hijo** (`arbol.js`, `disponer`): cada rama abre su propio cono (semiapertura 2,6 rad en la raíz, mínimo 0,6) y los hijos se reparten por su casquete; el árbol ya no es un cono único, parece una masa redondeada. Distancia mediana al vecino más cercano en v4: 0,0012 → 0,87 (un nodo mide 0,18 de radio).
-- **Radio por vecino** (`arbol.js`, `radiosVecino`; `shaders.wgsl.js`, `radio`): ningún nodo se dibuja con un radio mayor que 0,45 × la distancia a su vecino más cercano. Se calcula en el Worker tras el primer pintado.
+- **Carga bajo demanda** (`app/carga.js`, `app/preparador.js`): solo se descargan las grabaciones de la vista inicial, cada una en un Worker que descomprime, dispone los nodos y los empaqueta; el hilo principal ya no se bloquea. Sin Worker (por ejemplo abriendo por `file://`) el visor hace lo mismo en el hilo principal. Al cambiar de vista se piden las que falten.
+- **Muestreo de lo tenue** (`render/shaders.wgsl.js`, `muestrear`): los nodos y aristas que se ven con menos de un 30 % de opacidad se dibujan con una probabilidad proporcional y la opacidad compensada; el coste era sobredibujado y mezcla, no vértices.
+- **Zoom que no atraviesa el árbol** (`camara/colision.js`, usado por `acercarA` de `camara/camara.js`): la cámara se frena a 0,3 de un nodo (1,1 veces el radio en los discos mayores: raíz, ply 1; rejilla hash de los nodos de la iteración mostrada; 0,3 ms por paso de rueda). Girar y desplazar no frenan.
+- **Nodos pegados a la cámara** (`render/shaders.wgsl.js`, `cercania`): nodos y aristas a menos de 0,9 de profundidad se desvanecen y por debajo de 0,3 no se dibujan, para que de cerca no tapen la escena.
+- **Recorrido automático** (tecla C, `app/escena.js`, `recorrido`): recalibrado para el árbol en conos (encuadres a 1,5 del radio y tramo final a 25–70 unidades).
+- **Un cono por hijo** (`modelo/arbol.js`, `disponer`): cada rama abre su propio cono (semiapertura 2,6 rad en la raíz, mínimo 0,6) y los hijos se reparten por su casquete; el árbol ya no es un cono único, parece una masa redondeada. Distancia mediana al vecino más cercano en v4: 0,0012 → 0,87 (un nodo mide 0,18 de radio).
+- **Radio por vecino** (`modelo/arbol.js`, `radiosVecino`; `render/shaders.wgsl.js`, `radio`): ningún nodo se dibuja con un radio mayor que 0,45 × la distancia a su vecino más cercano. Se calcula en el Worker tras el primer pintado.
 - Pruebas: `cd visor && node --test pruebas/*.test.js`.
 
 ## Paleta y formas del visor WebGPU
@@ -167,7 +167,7 @@ transposición cian oscuro `#2A8C99`, terminal blanco hueso `#D8D2BF` (cuadrado)
 violeta `#8F6BFF` (rombos), reducidas verde `#6FD08C`, finales de tablas coral `#E5484D`. Tabla de transposición: anillo.
 Los bordes de los nodos se suavizan 1 px en el shader (cobertura por distancia al borde) y los tamaños en píxeles (mínimo, máximo, triángulos, línea) se multiplican por `devicePixelRatio` (tope 2). Con dpr 2 el lienzo tiene 4 veces los píxeles: medido 20 ms de GPU por fotograma frente a 12 ms con dpr 1 (mismo equipo y carga, 17 nov.). La línea elegida lleva aristas blancas gruesas con un contorno oscuro que las separa de los nodos; cada poda, un triángulo invertido gris pizarra y, si la saltó la
 futility, lavanda (`#C4B5FC`). El registro lleva la columna `futiles` (jugadas saltadas por futility en cada nodo, la
-cuenta de `podas` las incluye salvo en los nodos que la búsqueda repite: cada hijo se busca hasta 3 veces —reducida, ventana nula y ventana completa— sobre el mismo nodo del registro, y `abiertos` y `futiles` suman las visitas mientras `legales` no; en 387 de los 1,14 M nodos de v4 (`datos/v4.js`, comparando columna a columna) resulta `futiles` > `legales` − `abiertos`). Definido en `visor/paleta.js` y `visor/shaders.wgsl.js`.
+cuenta de `podas` las incluye salvo en los nodos que la búsqueda repite: cada hijo se busca hasta 3 veces —reducida, ventana nula y ventana completa— sobre el mismo nodo del registro, y `abiertos` y `futiles` suman las visitas mientras `legales` no; en 387 de los 1,14 M nodos de v4 (`datos/v4.js`, comparando columna a columna) resulta `futiles` > `legales` − `abiertos`). Definido en `visor/render/paleta.js` y `visor/render/shaders.wgsl.js`.
 
 ## Cifras de las grabaciones
 
@@ -192,7 +192,7 @@ posición.
 
 **Rust (17 nov.)** (motor de HEAD, commit `968e47d`: red `net_pst_threats_w64_both` con acumulador
 incremental, LMR, RFP, IIR y quiescencia ordenada por ganancia; tabla de transposición por posición):
-grabado con `grabar_rust_nucleo.py` sobre `motor-trazado-v5/` (copia de HEAD con el registro añadido).
+grabado con `grabar_rust_nucleo.py` sobre `motores/v5/` (copia de HEAD con el registro añadido).
 Profundidad 14; 1.141.349 posiciones grabadas en 0,95 s y, sin registro, 3.890.511 nodos en 3,24 s
 hasta la profundidad 16 (unos 1,2 millones de nodos por segundo). Juega `Cxb5` y su línea es
 `c3b5 e7b4 b3b4 f8b4 c2c3 c6b5 c4b5 e8e7 c3b4 a7a6 g5f6 g7f6 b5a4 a6a5`. La comparación de velocidad
@@ -228,32 +228,32 @@ MOTOR_SRC=/tmp/motor-22oct/src $PY grabar.py --modelo cnn_resnet --nombre curso 
 ```
 
 Rust 2.0, motor del 25 oct. (commit `7872011`). Hace falta su núcleo real, para medir el tiempo, y
-`motor-trazado/`, una copia suya con el registro añadido (`rust/src/search/trazado.rs` y unas
+`motores/v1/`, una copia suya con el registro añadido (`rust/src/search/trazado.rs` y unas
 llamadas en `search/mod.rs` y `py.rs`; con el registro apagado busca igual que el original):
 
 ```
 mkdir -p /tmp/motor-25oct && git -C $MOTOR archive 7872011 | tar -x -C /tmp/motor-25oct
 (cd /tmp/motor-25oct/rust && cargo build --release --features python && cp target/release/lib_core.so ../src/chess_engine/_core.abi3.so)
-(cd ../motor-trazado/rust && cargo build --release --features python && cp target/release/lib_core.so ../_core.abi3.so)
+(cd ../motores/v1/rust && cargo build --release --features python && cp target/release/lib_core.so ../_core.abi3.so)
 MOTOR_SRC=/tmp/motor-25oct/src $PY grabar_rust.py --nombre rust --etiqueta "Rust v1" --fen "$FEN" --presupuesto 5 --nodos 2000000 --salida ../datos/rust.js
 ```
 
 Rust 3.3 (commit `57a23aa`) y Rust (17 nov.) (commit `968e47d`). El motor ya no tiene búsqueda en
-Python: `motor-trazado-v2.5/` y `motor-trazado-v5/` son copias del núcleo de esos commits con el
+Python: `motores/v2.5/` y `motores/v5/` son copias del núcleo de esos commits con el
 registro añadido (`rust/src/search/trazado.rs`, unas llamadas en `search/node.rs` y el binario
 `rust/src/bin/trazar.rs`, que busca como `go movetime`). La de v4 lleva el `.cargo/config.toml` del
 motor (`target-cpu=x86-64-v3`), como el motor de esa fecha:
 
 ```
-(cd ../motor-trazado-v2.5/rust && cargo build --release --bin trazar)
-$PY grabar_rust_nucleo.py --motor ../motor-trazado-v2.5 --modelo linear_pst_terms --ficha 57a23aa:src/chess_lab/models/cards/linear_pst_terms.json --nombre ampliado --etiqueta "Rust v2.5" --fen "$FEN" --nodos 3000000 --salida ../datos/ampliado.js
-(cd ../motor-trazado-v5/rust && cargo build --release --bin trazar)
-$PY grabar_rust_nucleo.py --motor ../motor-trazado-v5 --modelo net_pst_threats_w64_both --ficha '968e47d:src/chess_lab/models/store/cards/net_pst_threats_w64_both@e30.json' --nombre v4 --etiqueta "Rust v4" --fen "$FEN" --nodos 3000000 --salida ../datos/v4.js
+(cd ../motores/v2.5/rust && cargo build --release --bin trazar)
+$PY grabar_rust_nucleo.py --motor ../motores/v2.5 --modelo linear_pst_terms --ficha 57a23aa:src/chess_lab/models/cards/linear_pst_terms.json --nombre ampliado --etiqueta "Rust v2.5" --fen "$FEN" --nodos 3000000 --salida ../datos/ampliado.js
+(cd ../motores/v5/rust && cargo build --release --bin trazar)
+$PY grabar_rust_nucleo.py --motor ../motores/v5 --modelo net_pst_threats_w64_both --ficha '968e47d:src/chess_lab/models/store/cards/net_pst_threats_w64_both@e30.json' --nombre v4 --etiqueta "Rust v4" --fen "$FEN" --nodos 3000000 --salida ../datos/v4.js
 ```
 
-Para una versión nueva: `git archive <commit> rust` en `motor-trazado-vN/`, copiar `trazado.rs` y
+Para una versión nueva: `git archive <commit> rust` en `motores/vN/`, copiar `trazado.rs` y
 `trazar.rs` de la anterior, poner las llamadas en `node.rs`, grabar en `datos/vN.js` y añadir la
-vista en `visor/index.html` y `visor/comparar.js`.
+vista en `visor/index.html` y `visor/app/comparar.js`.
 
 Con millones de nodos, las grabaciones de Rust van en binario (columnas seguidas, gzip y base64)
 y sin FEN: el visor rehace el tablero aplicando las jugadas desde la raíz.

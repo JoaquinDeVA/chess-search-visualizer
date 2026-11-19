@@ -1,7 +1,7 @@
 """Grabador para los motores con la búsqueda solo en Rust (Rust v2.5 del 4 nov., Rust v4 del 10 nov.).
 
 El motor ya no tiene bots en Python: la búsqueda solo está en el binario UCI. Se usa una copia del
-núcleo con registro añadido (`--motor`, p. ej. `../motor-trazado-v4`) y su binario `trazar`, que busca como
+núcleo con registro añadido (`--motor`, p. ej. `../motores/v4`) y su binario `trazar`, que busca como
 `go movetime`. Hace dos búsquedas: la real, sin registro (tiempo, nodos y profundidad), y la
 trazada, cortada a un número de nodos. El tiempo de los nodos se reescala al que tarda la búsqueda
 real en visitar esos mismos nodos.
@@ -11,7 +11,7 @@ las columnas seguidas (little endian), comprimidas con gzip y en base64. No llev
 rehace el tablero aplicando las jugadas desde la raíz.
 
 Compilar antes el binario:
-    cd ../motor-trazado-v4/rust && cargo build --release --bin trazar
+    cd ../motores/v4/rust && cargo build --release --bin trazar
 """
 
 import argparse
@@ -123,7 +123,7 @@ def main() -> None:
     p.add_argument("--presupuesto", type=float, default=5.0, help="segundos de la búsqueda real")
     p.add_argument("--nodos", type=int, required=True, help="nodos de la búsqueda trazada")
     p.add_argument("--salida", type=Path, required=True)
-    p.add_argument("--motor", type=Path, required=True, help="copia trazada, p. ej. ../motor-trazado-v4")
+    p.add_argument("--motor", type=Path, required=True, help="copia trazada, p. ej. ../motores/v4")
     p.add_argument("--modelo", required=True, help="nombre del modelo de evaluación")
     p.add_argument("--ficha", required=True, help="commit:ruta de la ficha del modelo en el repo del motor")
     a = p.parse_args()

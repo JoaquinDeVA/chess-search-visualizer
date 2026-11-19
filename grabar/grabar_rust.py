@@ -1,7 +1,7 @@
 """Grabador para el núcleo en Rust del motor (desde el 25 de octubre).
 
 El núcleo no registra el árbol, así que se usa una copia suya con registro añadido
-(`../motor-trazado`, compilada en `../motor-trazado/_core.abi3.so`). Hace dos búsquedas con el bot
+(`../motores/v1`, compilada en `../motores/v1/_core.abi3.so`). Hace dos búsquedas con el bot
 por defecto: la real, con el núcleo del motor y sin registro (tiempo, nodos y profundidad), y la
 trazada, con la copia, cortada a un número de nodos para que el árbol quepa en el visor. El tiempo
 de los nodos se reescala al que tarda el núcleo real en visitar esos mismos nodos.
@@ -42,7 +42,7 @@ def cubierto_por_tablas(fen: str) -> int:
 
 def cargar_nucleo_trazado():
     """Carga la copia con registro como `chess_engine._core`."""
-    ruta = AQUI.parent / "motor-trazado" / "_core.abi3.so"
+    ruta = AQUI.parent / "motores" / "v1" / "_core.abi3.so"
     cargador = importlib.machinery.ExtensionFileLoader("chess_engine._core", str(ruta))
     modulo = importlib.util.module_from_spec(importlib.util.spec_from_loader(cargador.name, cargador))
     cargador.exec_module(modulo)
