@@ -1,30 +1,62 @@
-# Demo: el árbol de búsqueda del motor de ajedrez
+# Chess Search Visualizer
 
-Sirve para ver cómo progresa el motor (`/path/to/chess-ai-engine`) versión a versión:
-cada vista es la misma posición buscada por una versión del motor de su fecha.
+Visor 3D que reproduce, nodo a nodo, una búsqueda alfa-beta real de un motor de ajedrez propio y
+compara cómo ha mejorado de versión en versión. Cada nodo es una posición que el motor ha mirado;
+las ramas descartadas (podas) se ven como cortes y la jugada elegida, como una arista gruesa.
 
-Reproduce en 3D una búsqueda real del motor. Cada nodo es una posición que el motor ha
-mirado; las ramas que ha descartado (podas) se ven como cortes. La reproducción arranca sola
-y se detiene al llegar al final.
+Es la parte de divulgación del proyecto [ChessAIEngine](https://github.com/JoaquinDeVA/chess-ai-engine):
+aquí no se juega ni se entrena, solo se enseña cómo piensa el motor.
+
+## Qué enseña
+
+- **Cinco versiones del motor** buscando la misma posición con el mismo presupuesto: red del curso,
+  Python, Rust 2.0, Rust 3.3 y Rust (17 nov.), más una vista **Comparar** que pone dos a la vez.
+- **Cuánto se ahorra podando**: cada grabación dice cuántas posiciones habría mirado sin descartar nada.
+- **Las técnicas del motor**, cada una con su color y su forma: tabla de transposición, quiescencia,
+  poda por reverse futility, reducciones tardías (LMR), pasar el turno, tablas de finales.
+- **Árboles de millones de nodos** con fotogramas fluidos: WebGPU en bruto, esqueleto por peso del subárbol y
+  render bajo demanda.
 
 La posición es la de la «partida de la Ópera» (Morphy contra el duque de Brunswick y el conde
 Isouard, París 1858), justo antes de 10.Cxb5, el sacrificio de Morphy:
 `rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10`. Es un medio juego con 43
-jugadas legales: Rust (17 nov.) llega a profundidad 16 en 3 s, así que aún queda margen para versiones futuras. Como es medio juego, las tablas de finales no cubren ningún nodo (la fila
-rosa, «Finales de una base de datos», sale a 0).
+jugadas legales: Rust (17 nov.) llega a profundidad 16 en 3 s, así que aún queda margen para versiones
+futuras. Al ser medio juego, las tablas de finales no cubren ningún nodo (la fila rosa, «Finales de una
+base de datos», sale a 0).
+
+## Estructura del repositorio
+
+| Carpeta | Contenido |
+|---|---|
+| `visor/` | La aplicación web (JS sin dependencias ni build). `modelo/` datos y estado, `render/` WebGPU, `camara/`, `interfaz/`, `medidas/` y `app/` que lo junta; `pruebas/` con los tests de Node |
+| `datos/` | Las cinco grabaciones (`curso.js`, `python.js`, `rust.js`, `ampliado.js`, `v4.js`) y la partida de origen |
+| `grabar/` | Scripts que generan las grabaciones con el motor de cada fecha |
+| `motores/` | Copias del núcleo Rust de cada versión (`v1`, `v2.5`, `v4`, `v5`) con el registro de nodos añadido; solo el código, sin `target/` |
+
+## Requisitos
+
+- Un navegador con **WebGPU** (Chrome o Edge recientes); sin WebGPU el visor muestra un aviso.
+- Para las pruebas: Node.js (`node --test`).
+- Para volver a grabar: Python, Rust (`cargo`) y el repositorio del motor (ver «Volver a grabar»).
 
 ## Cómo abrirlo
 
-Las fuentes (Public Sans y Roboto Slab, licencia OFL) van en `visor/fuentes`, para que se vea igual
-en un ordenador que no las tenga instaladas.
+Sirve la carpeta raíz del repositorio y abre el visor:
 
-Doble clic en `Demo ajedrez.html` (en la carpeta padre, `02-Jornada_Bienvenida`).
-Redirige al visor (`visor/index.html?vista=curso`).
+```
+python3 -m http.server
+# http://localhost:8000/visor/index.html
+```
 
-Si no se abre desde el explorador de archivos, copia el enlace `file://` que aparece
-en ese fichero y pégalo en Chrome o Firefox. Por `file://` Chrome no deja crear Workers y la preparación
-de las grabaciones se hace en el hilo principal (la página tarda más en responder al abrirla); con
-`python3 -m http.server` en `demo/` y `http://localhost:8000/visor/index.html` carga con Worker.
+Por `file://` también funciona (`visor/index.html?vista=curso`), pero Chrome no deja crear Workers y la
+preparación de las grabaciones se hace en el hilo principal: la página tarda más en responder. Con el
+servidor carga con Worker. Las fuentes (Public Sans y Roboto Slab, licencia OFL) van en `visor/fuentes`.
+
+## Pruebas rápidas
+
+```
+cd visor && node --test pruebas/*.test.js
+```
 
 ## Controles
 
@@ -208,12 +240,12 @@ se cuenta exacto hasta 5 plies y se extrapola el resto.
 ## Volver a grabar
 
 Cada vista se graba con la versión del motor de su fecha, sacada del historial de
-`/path/to/chess-ai-engine` con `git archive` (sin tocar ese repositorio). Los
+el repositorio del motor (`chess-ai-engine`) con `git archive` (sin tocar ese repositorio). Los
 grabadores usan la versión que diga `MOTOR_SRC`. Todo desde `demo/grabar`:
 
 ```
-PY=/path/to/chess-ai-engine/.venv/bin/python
-MOTOR=/path/to/chess-ai-engine
+MOTOR=/ruta/a/chess-ai-engine   # clon del repositorio del motor
+PY=$MOTOR/.venv/bin/python
 FEN="rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10"
 ```
 
