@@ -305,6 +305,24 @@ Con la grabadora de pantalla de GNOME: **Ctrl+Mayús+Alt+R** para empezar y para
 Los vídeos se guardan en `~/Vídeos/Screencasts`. La duración máxima se cambia en
 Ajustes del sistema.
 
+## Modo vídeo
+
+`visor/video.html` reproduce en bucle un guion de 17 s (`visor/app/guion.js`): el árbol de
+10.Cxb5 (`v4`), la respuesta 10…cxb5, el árbol de 11.Axb5+ (`opera11`) y un resumen con
+posiciones, profundidad, tiempo y ramas descartadas. Es un cuadrado 1:1, lo más grande que cabe
+en la ventana.
+
+1. Con el servidor de «Cómo abrirlo», abre `http://localhost:8000/visor/video.html` en Chrome
+   y pon la ventana a pantalla completa (F11): el cuadrado queda centrado y ocupa toda la altura.
+2. `?t=<segundos>` congela la página en ese instante, por ejemplo `video.html?t=15` para el
+   resumen.
+3. Graba con la grabadora de GNOME (**Ctrl+Mayús+Alt+R**, o la captura de pantalla eligiendo
+   la zona del cuadrado) al menos 17 s, y recorta al cuadrado:
+
+```bash
+ffmpeg -i grabacion.webm -vf "crop=ih:ih,scale=1080:1080" -c:v libx264 -pix_fmt yuv420p -an video.mp4
+```
+
 ## Si la pantalla sale en blanco
 
 - Abre el enlace con Chrome o Firefox.
