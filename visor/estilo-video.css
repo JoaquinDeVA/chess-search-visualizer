@@ -17,17 +17,39 @@ body.video { display: flex; align-items: center; justify-content: center; }
 #rotulo p { margin: 1cqw 0 0; font-size: 3.4cqw; font-weight: 600; color: var(--texto-2); }
 #rotulo p[hidden] { display: none; }
 
-#tablero-video { left: 3.5cqw; right: auto; bottom: 3.5cqw; width: 30cqw; padding: 0.8cqw; }
-#tablero-video .casilla { font-size: 3cqw; }
-#tablero-video .marca { box-shadow: inset 0 0 0 0.4cqw #F28C38; }
+#tablero-video { left: 3.5cqw; right: auto; bottom: 3.5cqw; width: 37.5cqw; padding: 1cqw; }
+#tablero-video .casilla { font-size: 3.75cqw; }
+#tablero-video .marca { box-shadow: inset 0 0 0 0.5cqw #F28C38; }
+#tablero-video .rejilla { position: relative; }
+/* flecha verde de la jugada elegida, antes de hacerla */
+.flecha { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.25s; }
+.flecha.activa { opacity: 0.9; }
+.flecha line { stroke: var(--corta); stroke-width: 0.22; stroke-linecap: round; }
+.flecha path { fill: var(--corta); }
+
+/* secuencia jugada, encima del tablero; la última en naranja como sus casillas */
+#secuencia {
+  position: absolute; left: 3.5cqw; bottom: 44cqw; display: flex; gap: 1.4cqw; pointer-events: none;
+  font-family: "Roboto Slab", serif; font-weight: 700; font-size: 3.6cqw; color: var(--texto-2);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+#secuencia .ultima { color: #F28C38; }
+#tablero-video, #secuencia { transition: opacity 0.4s; }
+#tablero-video.oculto, #secuencia.oculto { opacity: 0; }
 
 #resumen {
-  position: absolute; left: 50%; top: 15cqw; transform: translateX(-50%); width: 86cqw; padding: 3cqw 3.5cqw;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -45%); width: 86cqw; padding: 3cqw 3.5cqw;
   background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra);
 }
 #resumen[hidden] { display: none; }
-#resumen .fila { display: flex; flex-direction: column; gap: 0.4cqw; padding: 1.3cqw 0; border-bottom: 1px solid var(--borde); }
-#resumen .fila b { font-family: "Roboto Slab", serif; font-size: 4.4cqw; color: #fff; }
-#resumen .fila span { font-size: 3.1cqw; color: var(--texto); font-variant-numeric: tabular-nums; }
-#resumen .extra { margin-top: 1.6cqw; font-size: 3cqw; color: var(--texto-2); }
-#resumen .estimado { font-size: 2.6cqw; color: var(--texto-3); }
+#resumen .fila {
+  display: flex; flex-direction: column; gap: 0.4cqw; padding: 1.3cqw 0 1.3cqw 2cqw; margin-bottom: 1cqw;
+  border-left: 0.6cqw solid var(--vista-a); border-radius: 0.3cqw;
+}
+#resumen .fila + .fila { border-left-color: var(--vista-b); }
+#resumen .fila b { font-family: "Roboto Slab", serif; font-size: 4.4cqw; color: var(--vista-a); }
+#resumen .fila + .fila b { color: var(--vista-b); }
+#resumen .fila span { font-size: 3cqw; white-space: nowrap; color: var(--texto); font-variant-numeric: tabular-nums; }
+#resumen .fila span em { font-style: normal; font-weight: 700; color: #fff; }
+#resumen .podas { margin-top: 1.6cqw; font-size: 3cqw; color: var(--corta); font-weight: 600; }
+#resumen .estimado { margin-top: 1cqw; font-size: 2.6cqw; color: var(--futil); }

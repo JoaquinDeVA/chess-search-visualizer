@@ -7,34 +7,48 @@ test('a 0,5 s: rótulo sobre el árbol final de la jugada 11, atenuado, con la p
   assert.strictEqual(e.escena, 'opera11');
   assert.ok(e.atenuar && !e.resumen);
   assert.strictEqual(e.fen, G.FEN.jugada10);
-  assert.match(e.subtitulo, /Ópera/);
+  assert.match(e.titulo, /Ópera/);
 });
 
 test('a 4 s: la búsqueda de la jugada 10 va por el 60 %', () => {
   const e = G.estado(4);
   assert.strictEqual(e.escena, 'v4');
   assert.ok(Math.abs(e.progreso - 0.6) < 1e-9);
-  assert.ok(!e.linea && e.jugada === null);
+  assert.ok(!e.linea && e.prevista === null);
+  assert.strictEqual(e.jugada, 'b7b5');   // sigue marcada la última jugada de la partida, 9…b5
 });
 
-test('a 6,5 s: ya jugó 10…cxb5 y se ve la línea de la búsqueda acabada', () => {
+test('a 6,5 s: búsqueda acabada, enseña la jugada elegida sin hacerla todavía', () => {
   const e = G.estado(6.5);
+  assert.strictEqual(e.fen, G.FEN.jugada10);
+  assert.strictEqual(e.prevista, 'c3b5');
+  assert.deepStrictEqual(e.jugadas, []);
+  assert.ok(!e.cuenta);
+});
+
+test('a 8,5 s: ya jugó 10…cxb5 y se ve la línea de la búsqueda acabada', () => {
+  const e = G.estado(8.5);
   assert.strictEqual(e.escena, 'v4');
   assert.strictEqual(e.progreso, 1);
   assert.ok(e.linea);
   assert.strictEqual(e.fen, G.FEN.jugada11);
   assert.strictEqual(e.jugada, 'c6b5');
+  assert.strictEqual(e.prevista, null);
+  assert.deepStrictEqual(e.jugadas, ['10.Cxb5', 'cxb5']);
 });
 
-test('a 10 s: la búsqueda de la jugada 11 va por la mitad', () => {
-  const e = G.estado(10);
+test('a 11,5 s: la búsqueda de la jugada 11 va por la mitad, con la cuenta en vivo y la última jugada marcada', () => {
+  const e = G.estado(11.5);
+  assert.ok(e.cuenta);
+  assert.strictEqual(e.jugada, 'c6b5');
   assert.strictEqual(e.escena, 'opera11');
   assert.ok(Math.abs(e.progreso - 0.5) < 1e-9);
   assert.ok(!e.atenuar);
 });
 
-test('a 15 s: resumen sobre el árbol final de la jugada 11', () => {
-  const e = G.estado(15);
+test('a 17 s: resumen sobre el árbol final de la jugada 11, con la secuencia completa', () => {
+  const e = G.estado(17);
+  assert.deepStrictEqual(e.jugadas, ['10.Cxb5', 'cxb5', '11.Axb5+']);
   assert.ok(e.resumen && e.atenuar);
   assert.strictEqual(e.fen, G.FEN.trasAxb5);
 });
