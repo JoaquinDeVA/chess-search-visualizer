@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modo vídeo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo-video.css">
+<script src="app/catalogo.js"></script>
+<script src="app/carga.js"></script>
+</head>
+<body class="video">
+<!-- cuadrado que se graba: árbol al fondo, velo para atenuarlo, rótulo, tablero y resumen encima -->
+<div id="cuadro">
+  <div id="escenas"></div>
+  <div id="velo"></div>
+  <div id="rotulo"><h1></h1><p></p></div>
+  <div class="tablero" id="tablero-video"></div>
+  <div id="resumen" hidden></div>
+</div>
+<div id="aviso-error" role="alert" hidden></div>
+
+<script src="modelo/datos.js"></script>
+<script src="modelo/layout.js"></script>
+<script src="modelo/reloj.js"></script>
+<script src="modelo/descripcion.js"></script>
+<script src="modelo/arbol.js"></script>
+<script src="modelo/empaquetado.js"></script>
+<script src="modelo/estado.js"></script>
+<script src="camara/colision.js"></script>
+<script src="camara/camara.js"></script>
+<script src="render/paleta.js"></script>
+<script src="render/shaders.wgsl.js"></script>
+<script src="render/render.js"></script>
+<script src="camara/trayecto.js"></script>
+<script src="modelo/esqueleto.js"></script>
+<script src="modelo/foco.js"></script>
+<script src="app/escena.js"></script>
+<script src="interfaz/formato.js"></script>
+<script src="interfaz/tablero.js"></script>
+<script src="app/guion.js"></script>
+<script src="app/video.js"></script>
+<script>
+  window.avisarError = function (err) {
+    console.error(err);
+    const el = document.getElementById('aviso-error');
+    el.textContent = !navigator.gpu
+      ? 'Este navegador no tiene WebGPU: usa Chrome o Edge recientes.'
+      : 'No se pudo dibujar el árbol: ' + (err && err.message ? err.message : err);
+    el.hidden = false;
+  };
+  Carga.cargarVarias(['v4', 'opera11']).then(iniciarVideo).catch(window.avisarError);
+</script>
+</body>
+</html>

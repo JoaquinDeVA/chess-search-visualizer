@@ -1,0 +1,33 @@
+/* Modo vídeo: un cuadrado (lo más grande que cabe en la ventana) que se graba; medidas en cqw para que se vea
+   igual a cualquier tamaño (100cqw = lado del cuadrado; en 1080 px, 1cqw = 10,8 px). Usa los colores de estilo.css. */
+body.video { display: flex; align-items: center; justify-content: center; }
+#cuadro {
+  position: relative; width: min(100vw, 100vh); height: min(100vw, 100vh); overflow: hidden;
+  container-type: size; background: var(--fondo);
+}
+#escenas, #escenas .capa, #velo { position: absolute; inset: 0; }
+#velo { background: rgba(10, 12, 16, 0.72); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+#velo.activo { opacity: 1; }
+
+#rotulo {
+  position: absolute; top: 3cqw; left: 3.5cqw; right: 3.5cqw; pointer-events: none;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+#rotulo h1 { margin: 0; font-family: "Roboto Slab", serif; font-weight: 700; font-size: 4.6cqw; line-height: 1.15; color: #fff; }
+#rotulo p { margin: 1cqw 0 0; font-size: 3.4cqw; font-weight: 600; color: var(--texto-2); }
+#rotulo p[hidden] { display: none; }
+
+#tablero-video { left: 3.5cqw; right: auto; bottom: 3.5cqw; width: 30cqw; padding: 0.8cqw; }
+#tablero-video .casilla { font-size: 3cqw; }
+#tablero-video .marca { box-shadow: inset 0 0 0 0.4cqw #F28C38; }
+
+#resumen {
+  position: absolute; left: 50%; top: 15cqw; transform: translateX(-50%); width: 86cqw; padding: 3cqw 3.5cqw;
+  background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra);
+}
+#resumen[hidden] { display: none; }
+#resumen .fila { display: flex; flex-direction: column; gap: 0.4cqw; padding: 1.3cqw 0; border-bottom: 1px solid var(--borde); }
+#resumen .fila b { font-family: "Roboto Slab", serif; font-size: 4.4cqw; color: #fff; }
+#resumen .fila span { font-size: 3.1cqw; color: var(--texto); font-variant-numeric: tabular-nums; }
+#resumen .extra { margin-top: 1.6cqw; font-size: 3cqw; color: var(--texto-2); }
+#resumen .estimado { font-size: 2.6cqw; color: var(--texto-3); }
