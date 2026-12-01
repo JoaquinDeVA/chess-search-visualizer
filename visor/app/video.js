@@ -39,7 +39,8 @@
     let t0 = null, previstaPintada, secuenciaPintada;
     function pintar(ahora) {
       if (t0 === null) t0 = ahora;
-      const t = congelado !== null ? Number(congelado) : (ahora - t0) / 1000;
+      // window.tVideo (s) lo fija un script que exporta fotograma a fotograma; ?t= congela; si no, reloj real
+      const t = window.tVideo ?? (congelado !== null ? Number(congelado) : (ahora - t0) / 1000);
       const e = Guion.estado(t);
       let cuenta = '';
       for (const [nombre, v] of Object.entries(vistas)) {

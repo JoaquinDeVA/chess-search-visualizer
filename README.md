@@ -317,11 +317,14 @@ en la ventana.
    y pon la ventana a pantalla completa (F11): el cuadrado queda centrado y ocupa toda la altura.
 2. `?t=<segundos>` congela la página en ese instante, por ejemplo `video.html?t=17` para el
    resumen.
-3. Graba con la grabadora de GNOME (**Ctrl+Mayús+Alt+R**, o la captura de pantalla eligiendo
-   la zona del cuadrado) al menos 19 s, y recorta al cuadrado:
+3. Para el MP4, mejor exportarlo fotograma a fotograma que grabar la pantalla (la grabadora de
+   Cinnamon graba el escritorio entero): Chrome sin ventana con WebGPU, `visor/exportar-video.mjs`
+   (un PNG por fotograma, 1080×1080) y ffmpeg. A 60 fps son 1140 fotogramas y unos minutos:
 
 ```bash
-ffmpeg -i grabacion.webm -vf "crop=ih:ih,scale=1080:1080" -c:v libx264 -pix_fmt yuv420p -an video.mp4
+google-chrome --headless=new --user-data-dir=/tmp/chrome-video --remote-debugging-port=9334 --enable-unsafe-webgpu --enable-features=Vulkan --use-angle=vulkan --ignore-gpu-blocklist about:blank &
+mkdir -p /tmp/fotogramas && node visor/exportar-video.mjs 9334 /tmp/fotogramas 60 19
+ffmpeg -framerate 60 -i /tmp/fotogramas/f%05d.png -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart video.mp4
 ```
 
 ## Si la pantalla sale en blanco
