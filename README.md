@@ -283,6 +283,12 @@ $PY grabar_rust_nucleo.py --motor ../motores/v2.5 --modelo linear_pst_terms --fi
 $PY grabar_rust_nucleo.py --motor ../motores/v5 --modelo net_pst_threats_w64_both --ficha '968e47d:src/chess_lab/models/store/cards/net_pst_threats_w64_both@e30.json' --nombre v4 --etiqueta "Rust v4" --fen "$FEN" --nodos 3000000 --salida ../datos/v4.js
 ```
 
+La jugada siguiente del modo vídeo (`datos/opera11.js`, tras 10.Cxb5 cxb5; juega 11.Axb5+), con el mismo motor y la misma red:
+
+```
+$PY grabar_rust_nucleo.py --motor ../motores/v5 --modelo net_pst_threats_w64_both --ficha '968e47d:src/chess_lab/models/store/cards/net_pst_threats_w64_both@e30.json' --nombre opera11 --etiqueta "Rust v4 (jugada 11)" --fen "rn2kb1r/p3qppp/5n2/1p2p1B1/2B1P3/1Q6/PPP2PPP/R3K2R w KQkq - 0 11" --nodos 3000000 --salida ../datos/opera11.js
+```
+
 Para una versión nueva: `git archive <commit> rust` en `motores/vN/`, copiar `trazado.rs` y
 `trazar.rs` de la anterior, poner las llamadas en `node.rs`, grabar en `datos/vN.js` y añadir la
 vista en `visor/index.html` y `visor/app/comparar.js`.
