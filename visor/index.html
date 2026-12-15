@@ -53,7 +53,7 @@
   </div>
 </div>
 <div id="aviso-error" role="alert" hidden></div>
-<div id="aviso-grabaciones">No encuentro las grabaciones: ejecuta grabar/grabar.py (ver README)</div>
+<div id="aviso-grabaciones">No encuentro las grabaciones (datos/*.js): sirve el repositorio completo desde su raíz (ver README, «Quick start»)</div>
 
 <script src="modelo/datos.js"></script>
 <script src="modelo/layout.js"></script>
@@ -80,12 +80,12 @@
 <script src="medidas/bench.js"></script>
 <script src="app/comparar.js"></script>
 <script>
-  // Muestra un error legible sobre el visor. Sin WebGPU, el respaldo es el vídeo del README.
+  // Muestra un error legible sobre el visor. Sin WebGPU, el respaldo son las capturas del README.
   window.avisarError = function (err) {
     console.error(err);
     const el = document.getElementById('aviso-error');
     el.textContent = !navigator.gpu
-      ? 'Este navegador no tiene WebGPU: usa Chrome o Edge recientes, o mira el vídeo del README.'
+      ? 'Este navegador no tiene WebGPU: usa Chrome o Edge recientes, o mira las capturas del README.'
       : 'No se pudo dibujar el árbol: ' + (err && err.message ? err.message : err);
     el.hidden = false;
   };

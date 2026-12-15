@@ -1,16 +1,16 @@
 // Catálogo de grabaciones: etiqueta, procedencia (commit del motor) y técnicas de cada una, y los textos de la leyenda y
 // de las filas del panel, que salen de aquí. Sin DOM. Script clásico: window.Catalogo / module.exports.
-// Se cita el commit, no el tag: los tags v3.x apuntan todos a 63cace7 y v4.0.0 no reproduciría v4.js.
+// Se cita el commit del motor, no el tag: varias de estas versiones no tienen tag.
 (function () {
   'use strict';
 
   // orden de la historia; `tecnicas` son los ids de TECNICAS que esa grabación puede mostrar
   const CATALOGO = {
-    curso: { etiqueta: 'Red del curso', version: 'v1.1.0', commit: '8b49014', tecnicas: [] },
-    python: { etiqueta: 'Python', version: 'v1.1.0', commit: '8b49014', tecnicas: ['quiescencia', 'tabla'] },
-    rust: { etiqueta: 'Rust 2.0', version: 'v2.0.0', commit: '7872011', tecnicas: ['quiescencia', 'tabla', 'nula'] },
-    ampliado: { etiqueta: 'Rust 3.3', version: 'sin tag', commit: '57a23aa', tecnicas: ['quiescencia', 'tabla', 'nula'] },
-    v4: { etiqueta: 'Rust (17 nov.)', version: 'sin tag', commit: '968e47d', tecnicas: ['quiescencia', 'tabla', 'nula', 'rfp', 'lmr', 'iir', 'futility'] },
+    curso: { etiqueta: 'Red del curso', version: 'v1.1.0', commit: '98f6809', tecnicas: [] },
+    python: { etiqueta: 'Python', version: 'v1.1.0', commit: '98f6809', tecnicas: ['quiescencia', 'tabla'] },
+    rust: { etiqueta: 'Rust 2.0', version: 'v2.0.0', commit: '68a0528', tecnicas: ['quiescencia', 'tabla', 'nula'] },
+    ampliado: { etiqueta: 'Rust 3.3', version: 'sin tag', commit: '5c00b83', tecnicas: ['quiescencia', 'tabla', 'nula'] },
+    v4: { etiqueta: 'Rust (17 nov.)', version: 'sin tag', commit: '77bb4d7', tecnicas: ['quiescencia', 'tabla', 'nula', 'rfp', 'lmr', 'iir', 'futility'] },
   };
   const NOMBRES = Object.keys(CATALOGO);
 

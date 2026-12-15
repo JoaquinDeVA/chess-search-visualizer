@@ -1,6 +1,6 @@
 // Exporta el modo vídeo fotograma a fotograma (sin grabar la pantalla): fija window.tVideo, espera dos frames y captura.
-// Uso: Chrome sin ventana con --remote-debugging-port=<puerto> y WebGPU, servidor de demo/ en 8000, y
-//   node visor/exportar-video.mjs <puerto> <dir> <fps> <duracion>; luego ffmpeg (ver README, «Modo vídeo»).
+// Uso: Chrome sin ventana con --remote-debugging-port=<puerto> y WebGPU, servidor estático en la raíz del repositorio (puerto 8000), y
+//   node visor/exportar-video.mjs <puerto> <dir> <fps> <duracion>; luego ffmpeg (ver docs/grabaciones.md, «Modo vídeo»).
 const [puerto, dir, fps, dur] = process.argv.slice(2).map((x, i) => i ? (i === 1 ? x : Number(x)) : x);
 const fs = await import('node:fs');
 const lista = await (await fetch(`http://127.0.0.1:${puerto}/json/list`)).json();
