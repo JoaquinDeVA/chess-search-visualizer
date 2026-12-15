@@ -1,7 +1,7 @@
-"""Grabador para los motores con la búsqueda solo en Rust (Rust v2.5 del 4 nov., Rust v4 del 10 nov.).
+"""Grabador para los motores con la búsqueda solo en Rust (Rust v2.5 del 4 nov., Rust v4 del 17 nov.).
 
 El motor ya no tiene bots en Python: la búsqueda solo está en el binario UCI. Se usa una copia del
-núcleo con registro añadido (`--motor`, p. ej. `../motores/v4`) y su binario `trazar`, que busca como
+núcleo con registro añadido (`--motor`, p. ej. `../motores/v5`) y su binario `trazar`, que busca como
 `go movetime`. Hace dos búsquedas: la real, sin registro (tiempo, nodos y profundidad), y la
 trazada, cortada a un número de nodos. El tiempo de los nodos se reescala al que tarda la búsqueda
 real en visitar esos mismos nodos.
@@ -11,14 +11,16 @@ las columnas seguidas (little endian), comprimidas con gzip y en base64. No llev
 rehace el tablero aplicando las jugadas desde la raíz.
 
 Compilar antes el binario:
-    cd ../motores/v4/rust && cargo build --release --bin trazar
+    cd ../motores/v5/rust && cargo build --release --bin trazar
 """
 
 import argparse
 import base64
 import gzip
 import json
+import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -28,7 +30,6 @@ import numpy as np
 from grabar_comun import escribir_js_grabacion, sin_poda_estimado
 
 AQUI = Path(__file__).resolve().parent
-MOTOR = Path("/path/to/chess-ai-engine")
 
 # orden y tipo de las columnas en el binario (el visor las lee igual)
 COLUMNAS = [("padre", "<i4"), ("jugada", "<u2"), ("ply", "u1"), ("iter", "u1"), ("tipo", "u1"),
@@ -70,7 +71,10 @@ def empaquetar(nodos: dict) -> dict:
 
 def precision_de_ficha(ficha: str) -> dict:
     """`ficha` es `commit:ruta` de la ficha del modelo en el repo del motor (se lee con git show)."""
-    texto = subprocess.run(["git", "-C", str(MOTOR), "show", ficha], capture_output=True, text=True,
+    motor = os.environ.get("MOTOR_REPO")
+    if not motor:
+        sys.exit("Define MOTOR_REPO con la ruta al clon del repositorio del motor (ver docs/grabaciones.md)")
+    texto = subprocess.run(["git", "-C", motor, "show", ficha], capture_output=True, text=True,
                            check=True).stdout
     ficha = json.loads(texto)
     return {"spearman": round(ficha["accuracy"]["all"]["spearman"], 3),
@@ -123,7 +127,7 @@ def main() -> None:
     p.add_argument("--presupuesto", type=float, default=5.0, help="segundos de la búsqueda real")
     p.add_argument("--nodos", type=int, required=True, help="nodos de la búsqueda trazada")
     p.add_argument("--salida", type=Path, required=True)
-    p.add_argument("--motor", type=Path, required=True, help="copia trazada, p. ej. ../motores/v4")
+    p.add_argument("--motor", type=Path, required=True, help="copia trazada, p. ej. ../motores/v5")
     p.add_argument("--modelo", required=True, help="nombre del modelo de evaluación")
     p.add_argument("--ficha", required=True, help="commit:ruta de la ficha del modelo en el repo del motor")
     a = p.parse_args()

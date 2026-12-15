@@ -2,12 +2,16 @@ import json
 import os
 import sys
 
+import pytest
+
 # MOTOR_SRC permite grabar con una versión antigua del motor (sacada con git archive)
-sys.path.insert(0, os.environ.get("MOTOR_SRC", "/path/to/chess-ai-engine/src"))
+MOTOR_SRC = os.environ.get("MOTOR_SRC")
+if not MOTOR_SRC:
+    pytest.skip("define MOTOR_SRC con la ruta al src/ del motor", allow_module_level=True)
+sys.path.insert(0, MOTOR_SRC)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import chess
-import pytest
 
 from grabar import _bot, escribir_js, grabar, posicion_de_pgn, precision_de_ficha, sin_poda
 

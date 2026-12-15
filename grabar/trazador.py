@@ -12,7 +12,10 @@ from typing import Callable
 import chess
 
 # MOTOR_SRC permite grabar con una versión antigua del motor (sacada con git archive)
-sys.path.insert(0, os.environ.get("MOTOR_SRC", "/path/to/chess-ai-engine/src"))
+MOTOR_SRC = os.environ.get("MOTOR_SRC")
+if not MOTOR_SRC:
+    sys.exit("Define MOTOR_SRC con la ruta al src/ del motor (ver docs/grabaciones.md, «Volver a grabar»)")
+sys.path.insert(0, MOTOR_SRC)
 
 from chess_engine.search import game_algorithms  # noqa: E402
 from chess_engine.search.chess_game_state import ChessGameState  # noqa: E402

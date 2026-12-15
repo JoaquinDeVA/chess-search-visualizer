@@ -16,7 +16,10 @@ import chess
 import chess.pgn
 
 # MOTOR_SRC permite grabar con una versión antigua del motor (sacada con git archive)
-sys.path.insert(0, os.environ.get("MOTOR_SRC", "/path/to/chess-ai-engine/src"))
+MOTOR_SRC = os.environ.get("MOTOR_SRC")
+if not MOTOR_SRC:
+    sys.exit("Define MOTOR_SRC con la ruta al src/ del motor (ver docs/grabaciones.md, «Volver a grabar»)")
+sys.path.insert(0, MOTOR_SRC)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from grabar_comun import escribir_js_grabacion, perft  # noqa: E402
