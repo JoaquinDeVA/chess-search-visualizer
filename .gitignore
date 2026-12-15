@@ -4,3 +4,21 @@ target/
 *.so
 *.whl
 node_modules/
+
+# entorno y editores
+.env
+.env.*
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# salidas del modo vídeo
+video.mp4
+fotogramas/
+
+# herramientas de asistencia locales
+.claude/
+.superpowers/
+CLAUDE.md
+AGENTS.md

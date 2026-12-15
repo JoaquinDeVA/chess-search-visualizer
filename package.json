@@ -1,0 +1,10 @@
+{
+  "name": "chess-search-visualizer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "3D visualizer of a chess engine's alpha-beta search tree (WebGPU)",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test visor/pruebas/*.test.js"
+  }
+}

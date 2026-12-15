@@ -1,0 +1,4 @@
+# Para que GitHub cuente como código del proyecto solo el visor y los grabadores
+motores/** linguist-vendored
+datos/** linguist-generated
+visor/fuentes/** linguist-vendored
